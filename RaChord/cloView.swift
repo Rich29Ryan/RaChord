@@ -25,8 +25,7 @@ struct PrimaryButton: View {
     }
 }
 
-// Etiquettes de genres musicaux...contient encore des erreurs
-
+// Etiquettes de genres musicaux
 import SwiftUI
 
 struct GenreCase: View {
@@ -42,8 +41,8 @@ struct GenreCase: View {
                     .lineLimit(1)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
-                    .foregroundStyle(isOn ? .white : Color.rcViolet)
-                    .background(Capsule().fill(isOn ? Color.rcJaune : Color(.systemGray5)))
+                    .foregroundStyle(isOn ? .white : Color.purpleChord)
+                    .background(Capsule().fill(isOn ? Color.yellowChord : Color(.systemGray5)))
                     .onTapGesture {
                         withAnimation(.snappy(duration: 0.2)) {
                             if isOn { selection.remove(genre) } else { selection.insert(genre) }
