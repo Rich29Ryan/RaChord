@@ -104,7 +104,7 @@ func makeBaseMusics() -> [Music] {
             mood: [],
             moment: [],
             energie: [],
-            image: ""
+            image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZaNVXxAIYGMfsJqr4Jf2bz5WZygK1KGdHBMe1zjntOA&s=10"
         ),
         Music(
             titre: "HUMBLE.",
