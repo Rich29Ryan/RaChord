@@ -12,14 +12,14 @@ var coverSong: String
     var songName: String
     var songArtist: String
     var album: String
-    var isSelect: Bool
+@State var isSelect: Bool
 var body: some View {
         ZStack {
             Rectangle()
                
                 .cornerRadius(30)
                 .foregroundStyle(.white)
-                .shadow(radius: 10)
+                .shadow(radius: 5)
             HStack {
         Image(coverSong)
                     .resizable()
@@ -34,12 +34,7 @@ var body: some View {
                 }
                 
                 Button {
-                    if isSelect == true {
-                        isSelect == false
-                    }
-                    else {
-                        isSelect == true
-                    }
+                    isSelect.toggle()
                 } label: {
                     Image(systemName: "plus.app.fill")
                         .font(.system(size: 70))
