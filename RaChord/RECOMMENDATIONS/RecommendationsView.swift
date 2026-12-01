@@ -9,20 +9,14 @@ import SwiftUI
 
 struct RecommendationsView: View {
     
-    var people = "Jeanne"
-        
-   var example = Music(
-        titre: "GOD'S PLAN",
-        artist: [Artist(nameArist: "Drake", photoArtist: "")],
-        album: "Scorpion",
-        genre: [.rap],
-        mood: [],
-        moment: [],
-        energie: [],
-        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZaNVXxAIYGMfsJqr4Jf2bz5WZygK1KGdHBMe1zjntOA&s=10"
-            )
+    @Environment(RecommendationsViewModel.self) private var vm
+    
     
     var body: some View {
+//        
+//        RecommendationsView()
+//                    .environment(recommendationsVM)
+//
         NavigationStack {
             
         ZStack {
@@ -36,60 +30,121 @@ struct RecommendationsView: View {
                     CapsuleGenre(title: "Calme")
                     CapsuleGenre(title: "Calme")
                 }
+                .padding(.top)
+                .padding(.horizontal)
+                .padding(.bottom, 5)
                 
-                Text("\(people) te partage sa sélection du jour ")
+                Text("\(vm.people) te partage sa sélection du jour ")
+                    .padding(.horizontal)
+                    .padding(.bottom, 16)
+
                 
                 // Reco
                 ZStack{
-                    if example.image.isEmpty {
-                        Rectangle()
-                            .frame (maxWidth:.infinity, maxHeight : 400)
+                    if let url = URL(string: vm.currentMusic.image), !vm.currentMusic.image.isEmpty {
+                        AsyncImage(url: url) { phase in
+                            switch phase {
+                            case .success(let image):image
+                                    .resizable()
+                                    .scaledToFill()
+                            case .failure, .empty:
+                                Color.gray.opacity(0.3)
+                            @unknown default:
+                                Color.gray.opacity(0.3)
+                            }
+                        }
+                        .clipped()
                     } else {
-                        Rectangle()
-                            .frame (maxWidth:.infinity, maxHeight : 400)
-                    }
-                    Rectangle()
-                        .frame (maxWidth:.infinity, maxHeight : 400)
-                        .background(
-                            LinearGradient(
-                                colors: [.yellowChord, .clear, . yellowChord],
-                                startPoint: .top,
-                                endPoint: .bottom)
-                        )
-                    VStack{
-                        HStack{
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.purpleChord)
-                            Image(systemName: "play.circle.fill")
-                                .foregroundStyle(.purpleChord)
-                            Image(systemName: "chevron.forward.circle.fill")
-                                .foregroundStyle(.purpleChord)
-
-                            
-                            
-                        }
-                        HStack{
-                            
-                        }
+                        Color.gray.opacity(0.3)
                     }
                     
+                    // Dégradé au-dessus de l'image
+                    LinearGradient(
+                        colors: [.yellowChord.opacity(0.3), .clear, .yellowChord.opacity(0.3)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    
+                    
+                    HStack{
+                        Button {
+                            
+                        } label : {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(.redChord)
+                        }
+                        Spacer()
+                        Button {
+                            vm.togglePlay()
+                        } label : {
+                            Image(systemName: "play.circle.fill")
+                            .foregroundStyle(.purpleChord.opacity(0.8))
+                            .font(.system(size: 200))
+                        }
+                        Spacer()
+                        Button {
+                        
+                        } label : {
+                            Image(systemName: "chevron.forward.circle.fill")
+                            .foregroundStyle(.purpleChord)
+                    }
+                    }
+                    .padding()
+                    
+                    VStack {
+                        Spacer()
+                        
+                        Spacer()
+                        HStack{
+                            VStack (alignment:.leading){
+                                Text(vm.currentMusic.titre)
+                                    .font(.system(size: 30,weight: .semibold))
+                                Text(vm.currentMusic.artist.first?.nameArist ?? "")
+                            }
+                            .padding()
+                            .foregroundStyle(.white)
+                            Spacer()
+                            ButtonFavorite(isFavorite: false)
+                                .shadow(color: .black.opacity(0.5), radius: 5 )
+                                .padding()
+                              
+                        }
+                    }
+                    .frame (maxWidth:.infinity, maxHeight : 400)
+
                 }
+//                .frame(maxWidth: .infinity)
+                .frame(height: 400)
+                .clipped()
                 
                 // slider
-                
+//                Slider(value: $vm.playedTrack, in : vm.startTrack ...vm.endTrack, step:0.01)
+//                    .tint(.purpleChord)
                 
                 // Commentaire
-                Text("\(people)")
-                    .bold()
-                    .foregroundStyle(.purpleChord)
-                    Text ("Ma découverte de la semaine!!! ")
-                    .italic()
-                Image(systemName: "plus.message.fill")
-                    .foregroundStyle(.yellowChord)
-                    .font(.title)
+                VStack (alignment: .leading){
+                    Text("\(vm.people)")
+                        .bold()
+                        .foregroundStyle(.purpleChord)
+                    Text (vm.commentText)
+                        .italic()
+                    ButtonComment(isSelected: vm.isCommentSelected) {
+                        vm.writeComment()
+                    }
+                    .frame(maxWidth: .infinity, alignment: .topTrailing)
+                }
+                .safeAreaPadding()
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: 20))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20)
+                        .stroke(Color.gray.opacity(0.3), lineWidth: 1)
+                )
+                .shadow(color: .black.opacity(0.08), radius: 6, x: 0, y: 2)
+                .padding(.horizontal)
+                .padding(.top, 16)
                 
-                
-                
+              
                 
                 
                 
@@ -108,7 +163,7 @@ struct RecommendationsView: View {
             ToolbarItem(placement: .principal) {
                 Text("Pour toi")
                     .font(.largeTitle)
-                    .font(.custom("Outfit-Black", size: 24))
+                    .font(.custom("Outfit-ExtraBold", size: 24))
             }
             ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -129,4 +184,5 @@ struct RecommendationsView: View {
 
 #Preview {
     RecommendationsView()
+        .environment(RecommendationsViewModel())
 }
