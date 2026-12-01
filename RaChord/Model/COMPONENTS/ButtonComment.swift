@@ -8,9 +8,8 @@
 import SwiftUI
 
 struct ButtonComment: View {
-    let title: String
-    let isSelected: Bool
-    let action: () -> Void
+    var isSelected: Bool
+    var action: () -> Void
     
     
     var body: some View {
@@ -19,6 +18,8 @@ struct ButtonComment: View {
             Image(systemName: "plus.message.fill")
                 .foregroundStyle(.yellowChord)
                 .font(.title)
+                .opacity(isSelected ? 1.0 : 0.6)
+                .scaleEffect(isSelected ? 1.1 : 1.0)
         }
         
         
@@ -31,7 +32,6 @@ struct ButtonComment: View {
     @Previewable @State var isSelected = false
         
         ButtonComment(
-            title: "Hello",
             isSelected: isSelected,
             action: {
                 isSelected.toggle()

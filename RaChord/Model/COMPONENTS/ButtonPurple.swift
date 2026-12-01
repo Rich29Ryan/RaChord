@@ -10,9 +10,9 @@ import SwiftUI
 struct ButtonPurple: View {
     
     
-    let title: String
-    let isSelected: Bool
-    let action: () -> Void
+    var title: String
+    var isSelected: Bool
+    var action: () -> Void
     
     
     var body: some View {
