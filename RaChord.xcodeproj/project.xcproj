@@ -11,8 +11,21 @@
     ],
   },
   "files": [
-    { "kind": "folder", "path": "RaChord", "target-membership": [ "RaChord" ] },
     {
+      "kind": "folder",
+      "path": "RaChord",
+      "target-membership": [
+        "RaChord",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "RaChord",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
       "kind": "group",
       "name": "Products",
       "children": [
