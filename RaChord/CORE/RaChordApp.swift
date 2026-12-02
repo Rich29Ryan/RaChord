@@ -15,3 +15,4 @@ struct RaChordApp: App {
         }
     }
 }
+// creer une rootview abandonner cette page
