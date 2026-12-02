@@ -9,21 +9,29 @@ import SwiftUI
 
 struct LibraryView: View {
     var body: some View {
+        ZStack{
+            Image("RaBackground")
+             .resizable()
+             
+             .ignoresSafeArea()
         VStack(alignment: .leading, spacing: 30){
             Text("Récap")
+                .padding()
                 .foregroundStyle(.redChord)
-                .font(.custom("Outfit-Bold", size: 24, relativeTo: .title))
-                
-
+                .font(.custom("Outfit-Bold", size: 40))
+            Spacer()
             Picker(selection: .constant(1), label: Text("Picker")) {
                 Text("Tout").tag(1)
                 Text("Titres reçus").tag(2)
                 Text("Titres partagés").tag(3)
             }
             .pickerStyle(.segmented)
+            Spacer()
+        }
+            }
         }
     }
-}
+
 
 #Preview {
     LibraryView()

@@ -9,10 +9,23 @@ import SwiftUI
 
 struct AleeshaView: View {
     var body: some View {
-        Text("la vue de aleesha")
+        ZStack {
+            LinearGradient(
+                gradient: Gradient(colors: [ .yellow, .yellow,  .orange, .redChord, .indigo, .purple]),
+                startPoint: .topTrailing,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+            
+            
+            Text("la vue de aleesha")
+            
+        }
+            
+        }
     }
-}
+    
+    #Preview {
+        AleeshaView()
+    }
 
-#Preview {
-    AleeshaView()
-}
