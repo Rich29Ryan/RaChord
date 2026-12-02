@@ -9,7 +9,7 @@ import SwiftData
 
 struct AddShare: View {
     @Environment(\.modelContext) private var modelContext
-    
+    @State private var viewModel = AddShareViewModel()
     @Query(sort: \Music.titre)
     private var music: [Music]
     
@@ -21,6 +21,7 @@ struct AddShare: View {
             $0.titre.localizedCaseInsensitiveContains(searchText)
         }
     }
+    private let itunesService = ITunesService()
     
     
     var body: some View {
@@ -45,19 +46,15 @@ struct AddShare: View {
                         Text("add music")
                     }
                     
-                    ForEach(searchText == "" ? music : filteredMusic) { music in
-                        songCardView(
-                            coverSong: music.image,
-                            songName: music.titre,
-                            songArtist: music.artist
-                                .map { $0.nameArist }
-                                .joined(separator: ", "),
-                            album: music.album,
-                            isSelect: false
-                        ).padding()
-                    }
-                }
+                    ForEach(viewModel.itunesSongs) { song in
+                        songCardView(coverSong: song.artworkUrl100?.absoluteString ?? "", songName: song.trackName, songArtist: song.artistName, album: song.collectionName ?? "", isSelect: false)
+                            .padding(.horizontal)
+                            .padding(.vertical, 4)
+                    }                }
             }
+        }
+        .task(id: searchText) {
+            await viewModel.searchITunes(searchText)
         }
     }
     func loadMusics() {
