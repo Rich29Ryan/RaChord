@@ -10,7 +10,7 @@ import SwiftData
 
 // Bibliothèque des musiques partagées et reçues
 
-@Model
+/*  @Model
 final class Library {
     var id: UUID = UUID()
     var music: [Music]
@@ -18,7 +18,7 @@ final class Library {
     var category: String // ex. "favorite", "shared", "received"
         @Relationship var musics: [Music]
     
-    init(
+/*    init(
             id: UUID = UUID(),
             addedDate: Int = Int(Date().timeIntervalSince1970),
             category: String,
@@ -28,16 +28,18 @@ final class Library {
             self.addedDate = addedDate
             self.category = category
             self.musics = musics
+            self.category = category
         }
     
-    
+
     func contains(_ track: Music) -> Bool {
             music.contains { $0.id == track.id }
         }
 }
  
-
 var musicLibrary: [Library] = []
 var allFavoriteMusics: [Library] = []
 var allReceivedMusics: [Library] = []
 var allSharedMusics: [Library] = []
+
+ */*/
