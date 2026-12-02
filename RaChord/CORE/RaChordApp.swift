@@ -6,13 +6,17 @@
 //
 
 import SwiftUI
+import SwiftData
 
 @main
 struct RaChordApp: App {
+//    @State private var recommendationsVM = RecommendationsViewModel()
+    
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView()
         }
+        .modelContainer(for: [Library.self])
     }
 }
 // creer une rootview abandonner cette page
