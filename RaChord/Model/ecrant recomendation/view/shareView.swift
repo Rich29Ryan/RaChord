@@ -15,7 +15,7 @@ struct shareView: View {
                     .font(.title2)
                     .fontWeight(.bold)
                 NavigationLink {
-                    
+                  AddShare()
                 } label: {
                     Text("C'est parti")
                         .foregroundStyle(.white)
