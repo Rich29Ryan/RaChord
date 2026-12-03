@@ -6,9 +6,11 @@
 //
 
 import Foundation
+import SwiftUI
 
-//tableau pour appeler les chansons reçues
-//tableau pour appeler les chansons envoyées
-//tableau pour tout regrouper
-//modal
+@Observable
+class LibraryViewModel {
+    
+}
+//appeler en @query le tableau afin de faire le picker
 //filtre pour picker
