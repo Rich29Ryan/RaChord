@@ -11,28 +11,27 @@ import SwiftData
 // Bibliothèque des musiques partagées et reçues
 
 @Model
-class Library {
-    var id: UUID = UUID()
-    var music: [Music]
+final class Library { //changer en LibraryModel
+    var trackId: Int? // id iTunes
     var addedDate: Int
-    var category: [Category]?
-    
-init(
-            id: UUID = UUID(),
-            addedDate: Int = Int(Date().timeIntervalSince1970),
-            category: [Category] = [],
-            music: [Music] = []
-        ) {
-            self.id = id
-            self.addedDate = addedDate
-            self.category = category
-            self.music = music
-        }
-    
+    var category: [Category]? // choix enum plutot que des booléens
+    var music: [Music]
+
+    init(
+        trackId: Int? = nil,
+        addedDate: Int = Int(Date().timeIntervalSince1970),
+        category: [Category]? = nil,
+        music: [Music] = []
+    ) {
+        self.trackId = trackId
+        self.addedDate = addedDate
+        self.category = category
+        self.music = music
+    }
 
     func contains(_ track: Music) -> Bool {
-            music.contains { $0.id == track.id }
-        }
+        music.contains { $0.id == track.id }
+    }
 }
  
 
@@ -42,8 +41,4 @@ enum Category: String, CaseIterable, Codable {
     case received = "Reçu"
 }
 
-var musicLibrary: [Library] = []
-var allFavoriteMusics: [Library] = []
-var allReceivedMusics: [Library] = []
-var allSharedMusics: [Library] = []
 
