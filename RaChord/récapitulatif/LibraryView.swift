@@ -24,6 +24,7 @@ struct LibraryView: View {
                 Text("Tout").tag(1)
                 Text("Titres reçus").tag(2)
                 Text("Titres partagés").tag(3)
+                Text("Favoris").tag(4)
             }
             .pickerStyle(.segmented)
             Spacer()
