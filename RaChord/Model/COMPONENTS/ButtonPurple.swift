@@ -20,14 +20,16 @@ struct ButtonPurple: View {
         Button(action: action) {
             Text(title)
                 .foregroundStyle(isSelected ? .purpleChord : .white)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.purpleChord)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
+                .background(
+                    Capsule()
+                        .fill(isSelected ? .purpleChord.opacity(0.2): .purpleChord)
+                )
         }
-        .foregroundStyle(.purpleChord)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(
-            Capsule()
-                .fill(isSelected ? .purpleChord.opacity(0.2): .purpleChord)
-        )
+        
         
         .buttonStyle(.plain)
         

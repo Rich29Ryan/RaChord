@@ -10,7 +10,7 @@ import SwiftUI
 struct ButtonNotification: View {
 
         var title: String
-        var isSelected: Bool
+        @State var isSelected: Bool
         var action: () -> Void
         
         

@@ -10,25 +10,22 @@ import SwiftData
 
 // Bibliothèque des musiques partagées et reçues
 
-/*  @Model
+@Model
 final class Library {
     var id: UUID = UUID()
     var music: [Music]
     var addedDate: Int
-    var category: String // ex. "favorite", "shared", "received"
-        @Relationship var musics: [Music]
-    
-/*    init(
+    var category: [Category]    
+init(
             id: UUID = UUID(),
             addedDate: Int = Int(Date().timeIntervalSince1970),
-            category: String,
-            musics: [Music] = []
+            category: [Category] = [],
+            music: [Music] = []
         ) {
             self.id = id
             self.addedDate = addedDate
             self.category = category
-            self.musics = musics
-            self.category = category
+            self.music = music
         }
     
 
@@ -37,9 +34,15 @@ final class Library {
         }
 }
  
+
+enum Category: String, CaseIterable, Codable {
+    case favorite = "Favoris"
+    case shared = "Partagé"
+    case received = "Reçu"
+}
+
 var musicLibrary: [Library] = []
 var allFavoriteMusics: [Library] = []
 var allReceivedMusics: [Library] = []
 var allSharedMusics: [Library] = []
 
- */*/
