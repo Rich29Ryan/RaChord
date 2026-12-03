@@ -77,7 +77,7 @@ final class RecommendationsViewModel {
     // en secondes
     var playedTrack : Double = 0
     var startTrack : Double = 0
-    var endTrack : Double = 0.30
+    var endTrack : Double = 0.1
     
     
     
