@@ -9,7 +9,7 @@ import SwiftUI
 import SwiftData
 
 struct RootView: View {
-    @State private var recommendationsVM = RecommendationsViewModel()
+    @State var recommendationsVM = RecommendationsViewModel()
     @Environment(\.modelContext) private var modelContext
 
     var body: some View {

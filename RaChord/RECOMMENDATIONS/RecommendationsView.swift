@@ -9,13 +9,10 @@ import SwiftUI
 
 struct RecommendationsView: View {
     
-    @Environment(RecommendationsViewModel.self) private var vm
+    @Environment(RecommendationsViewModel.self) var vm
     
     
     var body: some View {
-//        
-//        RecommendationsView()
-//                    .environment(recommendationsVM)
 //
         NavigationStack {
             

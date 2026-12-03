@@ -30,13 +30,15 @@ import Observation
 
 
 @Observable
-final class RecommendationsViewModel {
+class RecommendationsViewModel {
     
-    var people = "Jeanne"
-    var commentText = "Ma découverte de la semaine!!!"
-    var isCommentSelected = false
-    var isFavorite = false
-    var isPlaying = false
+
+    
+    // MARK: Variables
+    
+   
+    
+    //Variables à modifier après intégration de itunes
 
     var currentMusic = Music(
         titre: "GOD'S PLAN",
@@ -48,18 +50,40 @@ final class RecommendationsViewModel {
         energie: [],
         image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZaNVXxAIYGMfsJqr4Jf2bz5WZygK1KGdHBMe1zjntOA&s=10"
     )
-
-    
-    var playedTrack : Double = 0
-    var startTrack : Double = 0
-    var endTrack : Double = 0
-    
-    
-    
     var primaryArtistName: String {
         currentMusic.artist.first?.nameArist ?? ""
     }
 
+    
+  // Variables à ne pas modifier
+    var selectedMusic1 : Music = currentMusic
+    var selectedMusic2 : Music = currentMusic
+    var selectedMusic3 : Music = currentMusic
+    
+    var musicSelections : [Music] = [selectedMusic1, selectedMusic2, selectedMusic3]
+    
+    
+//Variables à ne pas modifier
+    var people = "Jeanne"
+    var commentText = "Ma découverte de la semaine!!!"
+    var comJeanne1 = "Ma découverte de la semaine!!!"
+    var comJeanne2 = "Super morceau 🎶"
+    var comJeanne3 = "Ca donne des good vibes 😃"
+
+    var isCommentSelected = false
+    var isFavorite = false
+    var isPlaying = false
+    var playedTrack : Double = 0
+    var startTrack : Double = 0
+    var endTrack : Double = 0
+    
+   
+    
+    init() {}
+
+
+    //MARK: Fonctions
+    
     func writeComment() {
 //        writeComment.toggle()
     }
