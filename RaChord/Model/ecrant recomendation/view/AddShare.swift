@@ -12,6 +12,7 @@ struct AddShare: View {
     @State private var viewModel = AddShareViewModel()
     @Query(sort: \Music.titre)
     private var music: [Music]
+    @State private var manager = ManageSongChoose()
     
     @Query(sort: \Artist.nameArist)
     private var artist: [Artist]
@@ -25,32 +26,84 @@ struct AddShare: View {
     
     
     var body: some View {
-        VStack {
-            HStack {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.gray)
+        NavigationStack {
+        ZStack {
+            VStack {
+                HStack {
+                    Text("Choisis tes recos")
+                        .font(.largeTitle)
+                        .bold()
+                        .foregroundStyle(.redChord)
+                    Spacer()
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 5)
                 
-                TextField("Rechercher une musique...", text: $searchText)
-                    .autocorrectionDisabled()
-            }
-            .padding()
-            .background(.gray.opacity(0.15))
-            .clipShape(RoundedRectangle(cornerRadius: 15))
-            .padding(.horizontal)
-            
-            ScrollView {
-                VStack {
-                    Button {
-                        loadMusics()
-                    } label: {
-                        Text("add music")
+                HStack(spacing: 12) {
+
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 24))
+                            .foregroundStyle(.purpleChord)
+
+                        TextField(
+                            "",
+                            text: $searchText,
+                            prompt: Text("Recherche un son")
+                                .foregroundColor(.purpleChord)
+                        )
+                        .font(.system(size: 22))
+                        .tint(.purple)
+
                     }
-                    
-                    ForEach(viewModel.itunesSongs) { song in
-                        songCardView(coverSong: song.artworkUrl100?.absoluteString ?? "", songName: song.trackName, songArtist: song.artistName, album: song.collectionName ?? "", isSelect: false)
+
+                .padding()
+                .background(.gray.opacity(0.15))
+                .clipShape(RoundedRectangle(cornerRadius: 15))
+                .padding(.horizontal)
+                
+                ScrollView {
+                    VStack {
+                        
+                        
+                        ForEach(viewModel.itunesSongs) { song in
+                            
+                            songCardView(
+                                coverSong: song.artworkUrl100?.absoluteString ?? "",
+                                songName: song.trackName,
+                                songArtist: song.artistName,
+                                album: song.collectionName ?? "",
+                                songId: song.trackId,
+                                songPreview: song.previewUrl ?? URL(string: "https://example.com")!,
+                                isSelect: false,
+                                manager: manager
+                            )
                             .padding(.horizontal)
                             .padding(.vertical, 4)
-                    }                }
+                            
+                        }
+                        
+                        HStack {
+                            ForEach(manager.songChooseNow) {
+                                choosenSong in
+                                Text(choosenSong.trackName)
+                                
+                            }
+                        }
+                    }
+                }
+                
+                NavigationLink {
+                    commentView(songChoosen: $manager.songChooseNow)
+                } label: {
+
+                    Text("PARTAGER")
+                        .foregroundStyle(.white)
+                        .bold()
+                        .padding(20)
+                        .background(.purpleChord, in: RoundedRectangle(cornerRadius: 30))
+                        .opacity(manager.songChooseNow.count >= 3 ? 1.0 : 0.0)
+                }
+            }
             }
         }
         .task(id: searchText) {
