@@ -13,57 +13,58 @@ struct FinRecommendation: View {
     
     
     var body: some View {
-        
-        // Reco
-        ZStack (alignment: .center){
-            Color(.secondarySystemBackground)
+        NavigationStack{
             
-            
-            HStack{
-                Button {
-    
-                } label: {
-                    Image(systemName: "chevron.backward.circle.fill")
-                    .foregroundStyle(.purpleChord)
-            }
+            // Reco
+            ZStack (alignment: .center){
+                Color(.secondarySystemBackground)
                 
-                VStack{
-                    Text(
+                
+                HStack{
+                    Button {
+                        
+                    } label: {
+                        Image(systemName: "chevron.backward.circle.fill")
+                            .foregroundStyle(.purpleChord)
+                    }
+                    
+                    VStack{
+                        Text(
                      """
                      Tu as fait le tour des reco de Jeanne ! 🎧 
                      Rendez-vous demain
                      pour de nouvelles découvertes.
                      """
-                    )
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.redChord)
-                    
-                    ButtonPurple(
-                        title:
+                        )
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.redChord)
+                        
+                        ButtonPurple(
+                            title:
                             """
                             En attendant, 
                             tu peux retrouver 
                             tes titres préférés 
                             dans le Récap !
                             """,
-                        isSelected: false,
-                        action: { isSelected.toggle()}
-                    )
-                    .padding(.top,40)
+                            isSelected: false,
+                            action: { isSelected.toggle()}
+                        )
+                        .padding(.top,40)
+                    }
+                    .padding()
+                    
                 }
                 .padding()
-                    
+                
+                
+                
+                
             }
-            .padding()
+            .frame(height: 400)
+            .clipped()
             
-            
-        
-
         }
-        .frame(height: 400)
-        .clipped()
-
-
     }
 }
 

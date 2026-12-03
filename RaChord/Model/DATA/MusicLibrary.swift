@@ -11,11 +11,12 @@ import SwiftData
 // Bibliothèque des musiques partagées et reçues
 
 @Model
-final class Library {
+class Library {
     var id: UUID = UUID()
     var music: [Music]
     var addedDate: Int
-    var category: [Category]    
+    var category: [Category]?
+    
 init(
             id: UUID = UUID(),
             addedDate: Int = Int(Date().timeIntervalSince1970),

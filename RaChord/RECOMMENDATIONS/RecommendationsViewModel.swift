@@ -10,7 +10,6 @@ import Observation
 
 
 
-
 //1. Ecoute musique
 
 
@@ -30,16 +29,11 @@ import Observation
 
 
 @Observable
-class RecommendationsViewModel {
+final class RecommendationsViewModel {
     
-
+    // MARK: données personnalisées
     
-    // MARK: Variables
     
-   
-    
-    //Variables à modifier après intégration de itunes
-
     var currentMusic = Music(
         titre: "GOD'S PLAN",
         artist: [Artist(nameArist: "Drake", photoArtist: "")],
@@ -50,56 +44,82 @@ class RecommendationsViewModel {
         energie: [],
         image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZaNVXxAIYGMfsJqr4Jf2bz5WZygK1KGdHBMe1zjntOA&s=10"
     )
+    
     var primaryArtistName: String {
         currentMusic.artist.first?.nameArist ?? ""
     }
-
     
-  // Variables à ne pas modifier
-    var selectedMusic1 : Music = currentMusic
-    var selectedMusic2 : Music = currentMusic
-    var selectedMusic3 : Music = currentMusic
-    
-    var musicSelections : [Music] = [selectedMusic1, selectedMusic2, selectedMusic3]
+    init() {}
     
     
-//Variables à ne pas modifier
+//    // Variables à ne pas modifier
+//    var selectedMusic1 : Music = currentMusic
+//    var selectedMusic2 : Music = currentMusic
+//    var selectedMusic3 : Music = currentMusic
+//    
+//    var receivedSelections : [Music] = [selectedMusic1, selectedMusic2, selectedMusic3]
+//    
+    
+    //Variables à ne pas modifier
     var people = "Jeanne"
     var commentText = "Ma découverte de la semaine!!!"
     var comJeanne1 = "Ma découverte de la semaine!!!"
     var comJeanne2 = "Super morceau 🎶"
     var comJeanne3 = "Ca donne des good vibes 😃"
-
+    
     var isCommentSelected = false
+    var newCommentDraft = ""
+    var sentText = ""
+    
     var isFavorite = false
     var isPlaying = false
+    
+    // en secondes
     var playedTrack : Double = 0
     var startTrack : Double = 0
-    var endTrack : Double = 0
+    var endTrack : Double = 0.30
     
-   
     
-    init() {}
-
-
-    //MARK: Fonctions
+    
+    
+    
+    
+    // MARK: invariants
+    func formatTime(_ seconds: Double) -> String {
+        let totalSeconds = max(0, Int(seconds.rounded()))
+        let minutes = totalSeconds / 60
+        let remainingSeconds = totalSeconds % 60
+        return String(format: "%d:%02d", minutes, remainingSeconds)
+    }
+    
+    
+    
+    // MARK: fonctions
     
     func writeComment() {
-//        writeComment.toggle()
+        newCommentDraft = ""
+        isCommentSelected.toggle()
     }
     
+    
     func sendComment() {
-//        sendComment.toggle()
+        let trimmed = newCommentDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        
+        sentText = trimmed
+        newCommentDraft = ""
+        isCommentSelected = false
     }
-
+    
+    
     func toggleFavorite() {
         isFavorite.toggle()
     }
-
+    
     func togglePlay() {
         isPlaying.toggle()
         
-       
+        
     }
     
     
@@ -108,7 +128,7 @@ class RecommendationsViewModel {
     func comeBackLater() {
         
     }
-
+    
     
     
     
