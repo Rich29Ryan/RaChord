@@ -12,6 +12,8 @@ struct RecommendationsView: View {
     
     @Environment(\.modelContext) private var modelContext
     @Environment(RecommendationsViewModel.self) private var vm
+    
+   
 
     
     var body: some View {

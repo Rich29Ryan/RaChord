@@ -21,3 +21,6 @@ struct RootView: View {
             }
     }
 }
+
+
+//Présence d'un Profil dans SwiftData : vérifiez qu'un Profil est bien inséré dans le modelContext au lancement de l'app (par exemple dans RootView), sinon profils.first vaudra nil.
