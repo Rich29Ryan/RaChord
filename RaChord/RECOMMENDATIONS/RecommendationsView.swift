@@ -9,261 +9,273 @@ import SwiftUI
 import SwiftData
 
 struct RecommendationsView: View {
-    
     @Environment(\.modelContext) private var modelContext
-    @Environment(RecommendationsViewModel.self) private var vm
-    
-   
+    @Query private var libraries: [LibraryModel]
 
-    
+    @State private var vm = RecommendationsViewModel()
+    @State private var dragOffset: CGFloat = 0
+
+    private let swipeThreshold: CGFloat = 100
+
+    private var deleteProgress: Double {
+        guard dragOffset < 0 else { return 0 }
+        return min(Double(-dragOffset / swipeThreshold), 1.0)
+    }
+
+    private var nextProgress: Double {
+        guard dragOffset > 0 else { return 0 }
+        return min(Double(dragOffset / swipeThreshold), 1.0)
+    }
+
+    private var currentMoodLabel: String {
+        vm.currentMusic.mood.first.map(\.rawValue) ?? "Humeur"
+    }
+
+    private var currentMomentLabel: String {
+        vm.currentMusic.moment.first.map(\.rawValue) ?? "Moment"
+    }
+
+    private var currentGenreLabel: String {
+        vm.currentMusic.genre.first.map(\.rawValue) ?? "Genre"
+    }
+
+    private var currentEnergyLabel: String {
+        vm.currentMusic.energie.first.map(\.rawValue) ?? "Énergie"
+    }
+
     var body: some View {
-//
+        @Bindable var bindableVM = vm
+
         NavigationStack {
             ScrollView {
-                ZStack {
-                  
+                VStack(alignment: .leading, spacing: 10) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            CapsuleGenre(title: currentMoodLabel)
+                            CapsuleGenre(title: currentMomentLabel)
+                            CapsuleGenre(title: currentGenreLabel)
+                            CapsuleGenre(title: currentEnergyLabel)
+                        }
+                        .padding(.horizontal)
+                    }
+                    .padding(.top)
 
-                    VStack (alignment: .leading, spacing: 5){
-                        
-                        
-                        
-                        HStack {
-                            CapsuleGenre(title: "Calme")
-                            CapsuleGenre(title: "Calme")
-                            CapsuleGenre(title: "Calme")
-                        }
-                        .padding(.top)
+                    Text("\(vm.people) te partage sa sélection du jour")
                         .padding(.horizontal)
-                        .padding(.bottom, 5)
-                        
-                        Text("\(vm.people) te partage sa sélection du jour ")
+
+                    if vm.isFinished {
+                        FinRecommendation(people: vm.people) {
+                            dragOffset = 0
+                            vm.applyRecommendations(RecommendationsViewModel.defaultMusics(), peopleName: vm.people)
+                        }
+                        .padding(.horizontal)
+                    } else {
+                        swipeCardContainer
                             .padding(.horizontal)
-                            .padding(.bottom, 16)
-                        
-                        
-    // MARK: Reco
-                        ZStack{
-                            if let url = URL(string: vm.currentMusic.image), !vm.currentMusic.image.isEmpty {
-                                AsyncImage(url: url) { phase in
-                                    switch phase {
-                                    case .success(let image):image
-                                            .resizable()
-                                            .scaledToFill()
-                                    case .failure, .empty:
-                                        Color.gray.opacity(0.3)
-                                    @unknown default:
-                                        Color.gray.opacity(0.3)
-                                    }
-                                }
-                                .clipped()
-                            } else {
-                                Color.gray.opacity(0.3)
-                            }
-                            
-                            // Dégradé au-dessus de l'image
-                            LinearGradient(
-                                colors: [.yellowChord.opacity(0.3), .clear, .yellowChord.opacity(0.3)],
-                                startPoint: .top,
-                                endPoint: .bottom
+
+                        // Slider de lecture
+                        VStack(spacing: 4) {
+                            Slider(
+                                value: $bindableVM.playedTrack,
+                                in: vm.startTrack...max(vm.endTrack, vm.startTrack + 0.1)
                             )
-                            
-                            
-                            HStack{
-                                Button {
-                                    
-                                } label : {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .foregroundStyle(.redChord)
-                                }
+                            .tint(.purpleChord)
+
+                            HStack {
+                                Text(vm.formatTime(vm.playedTrack))
                                 Spacer()
-                                Button {
-                                    vm.togglePlay()
-                                } label : {
-                                    Image(systemName: "play.circle.fill")
-                                        .foregroundStyle(.purpleChord.opacity(0.8))
-                                        .font(.system(size: 200))
-                                }
-                                Spacer()
-                                Button {
-                                    
-                                } label : {
-                                    Image(systemName: "chevron.forward.circle.fill")
-                                        .foregroundStyle(.purpleChord)
-                                }
+                                Text(vm.formatTime(vm.endTrack))
                             }
-                            .padding()
-                            
-                            VStack {
-                                Spacer()
-                                
-                                Spacer()
-                                HStack{
-                                    VStack (alignment:.leading){
-                                        Text(vm.currentMusic.titre)
-                                            .font(.system(size: 30,weight: .semibold))
-                                        Text(vm.currentMusic.artist.first?.nameArist ?? "")
-                                    }
-                                    .padding()
-                                    .foregroundStyle(.white)
-                                    Spacer()
-                                    /*ButtonFavorite (
-                                        music: vm.currentMusic,
-                                        isFavorite: allFavoriteMusics.containsMusic(vm.currentMusic),
-                                        action: {
-                                            var updated = allFavoriteMusics
-                                                updated.addFavorite(vm.currentMusic, context: modelContext)
-                                                try? modelContext.save()
-                                            }
-                                    )
-                                        .shadow(color: .black.opacity(0.5), radius: 5 )
-                                        .padding()
-                                     */
-                                    
-                                }
-                            }
-                            .frame (maxWidth:.infinity, maxHeight : 400)
-                            
-                        }
-                        //                .frame(maxWidth: .infinity)
-                        .frame(height: 400)
-                        .clipped()
-                        
-    // MARK: slider
-                        @Bindable var vm = vm
-                        
-                        HStack(spacing: 10) {
-                            Text(vm.formatTime(vm.startTrack))
-                                .font(.caption)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                            
-                            Slider(value: $vm.playedTrack, in: vm.startTrack...vm.endTrack, step: 0.01)
-                                .tint(.purpleChord)
-                            
-                            Text("\(vm.formatTime(vm.endTrack)) / \(vm.formatTime(vm.endTrack))")
-                                .font(.caption)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                         }
                         .padding(.horizontal)
-                        
-// MARK: Commentaire
-                        VStack (alignment: .leading){
-                            Text("\(vm.people)")
+
+                        // Commentaire
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(vm.people)
                                 .bold()
                                 .foregroundStyle(.purpleChord)
-                            Text (vm.commentText)
+
+                            Text(vm.sentText.isEmpty ? vm.currentComment : vm.sentText)
                                 .italic()
-                            ButtonComment(isSelected: vm.isCommentSelected) {
-                                vm.writeComment()
-                                }
-                                    .frame(maxWidth: .infinity, alignment: .topTrailing)
-                            
-                            // champs ecrire un commentaire
-                            if vm.isCommentSelected {
-                                    HStack(spacing: 8) {
-                                        TextField("Écrire un commentaire...", text: $vm.newCommentDraft)
-                                            .textFieldStyle(.roundedBorder)
-                                            .onSubmit {
-                                                vm.sendComment()
-                                            }
 
-                                        Button {
-                                            vm.sendComment()
-                                        } label: {
-                                            Text("Envoyer")
-                                                .font(.subheadline.weight(.semibold))
-                                                .foregroundStyle(.white)
-                                                .padding(.horizontal, 14)
-                                                .padding(.vertical, 8)
-                                                .background(
-                                                    Capsule()
-                                                        .fill(vm.newCommentDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                                              ? Color.gray.opacity(0.4)
-                                                              : Color.purpleChord)
-                                                )
-                                        }
-                                        .buttonStyle(.plain)
-                                        .disabled(vm.newCommentDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                                    }
-                                    .padding(.vertical)
-                                }
-                               ///
-                            
-                            if !vm.sentText.isEmpty {
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        HStack(spacing: 6) {
-                                            Image(systemName: "arrowshape.turn.up.left.fill")
-                                                .font(.caption2)
-                                                .foregroundStyle(.purpleChord)
-                                            Text("Ta réponse à \(vm.people)")
-                                                .font(.footnote.weight(.semibold))
-                                                .foregroundStyle(.secondary)
-                                        }
+                            HStack {
+                                if vm.isCommentSelected {
+                                    TextField("Ajouter un commentaire...", text: $bindableVM.newCommentDraft)
+                                        .textFieldStyle(.roundedBorder)
 
-                                        Text(vm.sentText) // ex. "Ff" ou "Gros coup de cœur !"
-                                            .font(.subheadline)
-                                            .foregroundStyle(.primary)
-                                            .padding(.horizontal, 12)
-                                            .padding(.vertical, 8)
-                                            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                                    Button("Envoyer") {
+                                        vm.sendComment()
                                     }
-                                    
+                                    .buttonStyle(.borderedProminent)
+                                    .tint(.purpleChord)
+                                }
+
+                                Spacer()
+
+                                ButtonComment(isSelected: vm.isCommentSelected) {
+                                    vm.writeComment()
+                                }
                             }
-                            
-                            }
-                            .safeAreaPadding()
-                            .background(Color.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 20)
-                                    .stroke(Color.gray.opacity(0.3), lineWidth: 1)
-                            )
-                            .shadow(color: .black.opacity(0.08), radius: 6, x: 0, y: 2)
-                            .padding(.horizontal)
-                            .padding(.top, 16)
-                            
-                       
-                            
-                            
-                            
-                            
-                            
-                            
-                            
                         }
-                        
-                        
+                        .padding(.horizontal)
+                        .padding(.bottom)
                     }
-                    
-                    // navigation bar
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .principal) {
-                            Text("Pour toi")
-                                .font(.custom("Outfit-Bold", size: 40))
-                        }
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button {
-                                // Action à droite
-                            } label: {
-                                Text("Revenir plus tard")
-                                    .foregroundStyle(.redChord)
-                            }
-                        }
-                        
-                    }
-                    // fin navigation bar
                 }
-            
+            }
+            .onAppear {
+                vm.applyDefaultRecommendationsIfNeeded()
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("Pour toi")
+                        .font(.custom("Outfit-Bold", size: 40))
+                        .foregroundStyle(Color(.redChord))
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        vm.comeBackLater()
+                    } label: {
+                        Text("Revenir plus tard")
+                            .foregroundStyle(.redChord)
+                    }
+                }
+            }
+        }
+    }
+
+    private var swipeCardContainer: some View {
+        ZStack {
+            // Swipe vers la gauche : encart .redChord + icône et "Supprimer" à droite
+            if dragOffset < 0 {
+                Rectangle()
+                    .fill(Color.redChord.opacity(0.25 + (0.65 * deleteProgress)))
+                    .overlay(alignment: .trailing) {
+                        VStack(spacing: 6) {
+                            Image(systemName: "trash.fill")
+                                .font(.system(size: 32, weight: .bold))
+                            Text("Supprimer")
+                                .font(.headline)
+                                .multilineTextAlignment(.center)
+                        }
+                        .foregroundStyle(.white)
+                        .scaleEffect(0.85 + (0.25 * deleteProgress))
+                        .padding(.trailing, 24)
+                    }
             }
 
+            // Swipe vers la droite : encart .purpleChord + chevron et "Recommendation suivante" à gauche
+            if dragOffset > 0 {
+                Rectangle()
+                    .fill(Color.purpleChord.opacity(0.25 + (0.65 * nextProgress)))
+                    .overlay(alignment: .leading) {
+                        VStack(spacing: 6) {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 32, weight: .bold))
+                            Text("Recommendation\nsuivante")
+                                .font(.headline)
+                                .multilineTextAlignment(.center)
+                        }
+                        .foregroundStyle(.white)
+                        .scaleEffect(0.85 + (0.25 * nextProgress))
+                        .padding(.leading, 24)
+                    }
+            }
+
+            // Rectangle / pochette qui défile horizontalement sans pivoter
+            swipeCardContent
+                .offset(x: dragOffset)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 400)
+        .clipped()
+        .gesture(
+            DragGesture()
+                .onChanged { value in
+                    dragOffset = value.translation.width
+                }
+                .onEnded { value in
+                    if value.translation.width < -swipeThreshold {
+                        dragOffset = 0
+                        vm.removeCurrentMusic()
+                    } else if value.translation.width > swipeThreshold {
+                        dragOffset = 0
+                        vm.advanceMusic()
+                    } else {
+                        dragOffset = 0
+                    }
+                }
+        )
+    }
+
+    private var swipeCardContent: some View {
+        ZStack {
+            if let url = URL(string: vm.currentMusic.image), !vm.currentMusic.image.isEmpty {
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image
+                            .resizable()
+                            .scaledToFill()
+                    case .failure, .empty:
+                        Color.gray.opacity(0.3)
+                    @unknown default:
+                        Color.gray.opacity(0.3)
+                    }
+                }
+            } else {
+                Color.gray.opacity(0.3)
+            }
+
+            LinearGradient(
+                colors: [.yellowChord.opacity(0.6), .clear, .yellowChord.opacity(0.6)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            Button {
+                vm.togglePlay()
+            } label: {
+                Image(systemName: vm.isPlaying ? "pause.circle.fill" : "play.circle.fill")
+                    .foregroundStyle(.purpleChord)
+                    .font(.system(size: 110))
+            }
+
+            VStack {
+                Spacer()
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(vm.currentMusic.titre)
+                            .font(.system(size: 28, weight: .semibold))
+                        Text(vm.primaryArtistName)
+                    }
+                    .padding()
+                    .foregroundStyle(.white)
+
+                    Spacer()
+
+                    ButtonFavorite(
+                        music: vm.currentMusic,
+                        isFavorite: vm.isMusicFavorite(vm.currentMusic, in: libraries),
+                        action: {
+                            var mutableLibraries = libraries
+                            vm.toggleFavorite(vm.currentMusic, in: &mutableLibraries, context: modelContext)
+                        }
+                    )
+                    .shadow(color: .black.opacity(0.5), radius: 5)
+                    .padding()
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 400)
+        .clipped()
     }
 }
 
 #Preview {
     RecommendationsView()
-        .modelContainer(for: [Library.self], inMemory: true)
-        .environment(RecommendationsViewModel())
-
+        .modelContainer(for: [LibraryModel.self], inMemory: true)
 }

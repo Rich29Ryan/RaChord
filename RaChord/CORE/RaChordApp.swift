@@ -10,13 +10,11 @@ import SwiftData
 
 @main
 struct RaChordApp: App {
-//    @State private var recommendationsVM = RecommendationsViewModel()
     
     var body: some Scene {
         WindowGroup {
             RootView()
         }
-        .modelContainer(for: [Library.self, Music.self, Artist.self, SongComment.self])
+        .modelContainer(for: [LibraryModel.self, Music.self, Artist.self, SongComment.self])
     }
 }
-// creer une rootview abandonner cette page
