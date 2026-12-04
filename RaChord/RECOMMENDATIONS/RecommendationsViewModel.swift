@@ -8,11 +8,17 @@
 import Foundation
 import Observation
 import SwiftData
+import AVFoundation
 
 @Observable
 final class RecommendationsViewModel {
 
     // MARK: - État de sélection et navigation
+
+    private var player: AVPlayer?
+    private var timeObserverToken: Any?
+    private var endObserverToken: Any?
+    private var isSeeking = false
 
     var currentIndex = 0
     var isFinished = false
@@ -71,6 +77,7 @@ final class RecommendationsViewModel {
         self.selectedMusic2 = second
         self.selectedMusic3 = third
         self.receivedSelections = [first, second, third]
+        loadPreviewForCurrentMusic()
     }
 
     // MARK: - Invariants
@@ -114,9 +121,8 @@ final class RecommendationsViewModel {
         currentIndex = 0
         isFinished = false
         currentMusic = first
-        playedTrack = 0
-        isPlaying = false
         sentText = ""
+        loadPreviewForCurrentMusic()
     }
 
     /// Passe à la musique suivante (index 0 -> 1 -> 2), puis affiche FinRecommendation après la 3e
@@ -133,8 +139,6 @@ final class RecommendationsViewModel {
     }
 
     private func moveToNextAvailableMusic(from startIndex: Int) {
-        playedTrack = 0
-        isPlaying = false
         sentText = ""
 
         var idx = max(0, startIndex)
@@ -143,11 +147,13 @@ final class RecommendationsViewModel {
             if !deletedMusicIDs.contains(candidate.id) {
                 currentIndex = idx
                 currentMusic = candidate
+                loadPreviewForCurrentMusic()
                 return
             }
             idx += 1
         }
 
+        stopAndClearPlayer()
         currentIndex = receivedSelections.count
         isFinished = true
     }
@@ -184,6 +190,113 @@ final class RecommendationsViewModel {
         let target = track ?? currentMusic
         libraries.toggleFavorite(target, context: context)
         try? context.save()
+    }
+
+    // Play (extrait 30s)
+    func loadPreviewForCurrentMusic() {
+        stopAndClearPlayer()
+        playedTrack = startTrack
+        endTrack = 30
+        isPlaying = false
+
+        guard let previewString = currentMusic.previewUrl,
+              let url = URL(string: previewString) else {
+            endTrack = 0.1
+            return
+        }
+
+        let playerItem = AVPlayerItem(url: url)
+        let newPlayer = AVPlayer(playerItem: playerItem)
+        self.player = newPlayer
+
+        Task { @MainActor in
+            if let duration = try? await playerItem.asset.load(.duration) {
+                let seconds = CMTimeGetSeconds(duration)
+                if seconds.isFinite && seconds > 0 {
+                    self.endTrack = seconds
+                }
+            }
+        }
+
+        let interval = CMTime(seconds: 0.1, preferredTimescale: CMTimeScale(NSEC_PER_SEC))
+        timeObserverToken = newPlayer.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
+            let currentSeconds = CMTimeGetSeconds(time)
+            guard currentSeconds.isFinite && currentSeconds >= 0 else { return }
+
+            Task { @MainActor [weak self] in
+                guard let self, !self.isSeeking else { return }
+                self.playedTrack = min(currentSeconds, self.endTrack)
+            }
+        }
+
+        endObserverToken = NotificationCenter.default.addObserver(
+            forName: AVPlayerItem.didPlayToEndTimeNotification,
+            object: playerItem,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.isPlaying = false
+                self.playedTrack = self.startTrack
+                self.player?.seek(to: .zero)
+            }
+        }
+    }
+
+    func togglePreviewPlayback() {
+        guard let previewString = currentMusic.previewUrl,
+              URL(string: previewString) != nil else {
+            return
+        }
+
+        if player == nil {
+            loadPreviewForCurrentMusic()
+        }
+
+        guard let player else { return }
+
+        if isPlaying {
+            player.pause()
+            isPlaying = false
+        } else {
+            player.play()
+            isPlaying = true
+        }
+    }
+
+    func seekPreview(to seconds: Double) {
+        guard let targetPlayer = player else { return }
+
+        isSeeking = true
+        let clamped = min(max(seconds, startTrack), endTrack)
+        playedTrack = clamped
+        let targetTime = CMTime(seconds: clamped, preferredTimescale: CMTimeScale(NSEC_PER_SEC))
+
+        targetPlayer.seek(to: targetTime, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.isSeeking = false
+            }
+        }
+    }
+
+    func pausePreview() {
+        player?.pause()
+        isPlaying = false
+    }
+
+    func stopAndClearPlayer() {
+        player?.pause()
+        if let timeObserverToken, let player {
+            player.removeTimeObserver(timeObserverToken)
+        }
+        timeObserverToken = nil
+
+        if let endObserverToken {
+            NotificationCenter.default.removeObserver(endObserverToken)
+        }
+        endObserverToken = nil
+        player = nil
+        isPlaying = false
     }
 
     // Autres
