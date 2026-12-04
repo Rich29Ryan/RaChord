@@ -9,10 +9,10 @@ import Foundation
 import SwiftData
 
 @Model
-final class LibraryModel {
-    var trackId: Int? // id iTunes
+final class LibraryModel { //changer en LibraryModel
+    @Attribute(.unique) var trackId: Int? // id iTunes
     var addedDate: Int
-    var category: [Category]?
+    var category: [Category]? // choix enum plutot que des booléens
     var music: [Music]
 
     init(
