@@ -11,44 +11,55 @@ import SwiftData
 struct RecommendationsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var libraries: [LibraryModel]
-
+    
+    //SWIPE
+    
     @State private var vm = RecommendationsViewModel()
     @State private var dragOffset: CGFloat = 0
-
+    /// mesure le déplacement horizontal de la carte musicale pendant un DragGesture
+    
     private let swipeThreshold: CGFloat = 100
-
+    /// distance horizontale minimale (en points SwiftUI) que l'utilisateur doit parcourir avec son doigt lors d'un DragGesture pour valider le swipe.
+    
     private var deleteProgress: Double {
         guard dragOffset < 0 else { return 0 }
         return min(Double(-dragOffset / swipeThreshold), 1.0)
     }
-
+    
     private var nextProgress: Double {
         guard dragOffset > 0 else { return 0 }
         return min(Double(dragOffset / swipeThreshold), 1.0)
     }
-
+    
+    
+    // Barre de préférences
+    
     private var currentMoodLabel: String {
         vm.currentMusic.mood.first.map(\.rawValue) ?? "Humeur"
     }
-
+    
     private var currentMomentLabel: String {
         vm.currentMusic.moment.first.map(\.rawValue) ?? "Moment"
     }
-
+    
     private var currentGenreLabel: String {
         vm.currentMusic.genre.first.map(\.rawValue) ?? "Genre"
     }
-
+    
     private var currentEnergyLabel: String {
         vm.currentMusic.energie.first.map(\.rawValue) ?? "Énergie"
     }
-
+    
+    
+    //MARK: BODY
     var body: some View {
-        @Bindable var bindableVM = vm
-
+        @Bindable var vm = vm
+        
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
+                    
+                    // Barre de préférences
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             CapsuleGenre(title: currentMoodLabel)
@@ -56,13 +67,16 @@ struct RecommendationsView: View {
                             CapsuleGenre(title: currentGenreLabel)
                             CapsuleGenre(title: currentEnergyLabel)
                         }
-                        .padding(.horizontal)
                     }
-                    .padding(.top)
-
+                    .padding(.top, 30)
+                    .padding(.horizontal, 35)
+                    
+                    // Phrase de partage de la sélection
                     Text("\(vm.people) te partage sa sélection du jour")
-                        .padding(.horizontal)
-
+                        .padding(.horizontal, 35)
+                        .padding(.bottom, 10)
+                    
+                    // Ecran swipe
                     if vm.isFinished {
                         FinRecommendation(people: vm.people) {
                             dragOffset = 0
@@ -72,58 +86,62 @@ struct RecommendationsView: View {
                     } else {
                         swipeCardContainer
                             .padding(.horizontal)
-
+                        
                         // Slider de lecture
-                        VStack(spacing: 4) {
+                        HStack(spacing: 4) {
                             Slider(
-                                value: $bindableVM.playedTrack,
+                                value: $vm.playedTrack,
                                 in: vm.startTrack...max(vm.endTrack, vm.startTrack + 0.1)
                             )
                             .tint(.purpleChord)
-
-                            HStack {
-                                Text(vm.formatTime(vm.playedTrack))
-                                Spacer()
-                                Text(vm.formatTime(vm.endTrack))
-                            }
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            
+                            Text(vm.formatTime(vm.playedTrack))
+                            Text("/")
+                            Text(vm.formatTime(vm.endTrack))
+                            
                         }
-                        .padding(.horizontal)
-
+                        .padding(.horizontal, 35)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        
                         // Commentaire
                         VStack(alignment: .leading, spacing: 6) {
                             Text(vm.people)
                                 .bold()
                                 .foregroundStyle(.purpleChord)
-
+                            
                             Text(vm.sentText.isEmpty ? vm.currentComment : vm.sentText)
                                 .italic()
-
+                            
                             HStack {
                                 if vm.isCommentSelected {
-                                    TextField("Ajouter un commentaire...", text: $bindableVM.newCommentDraft)
+                                    TextField("Ajouter un commentaire...", text: $vm.newCommentDraft)
                                         .textFieldStyle(.roundedBorder)
-
+                                    
                                     Button("Envoyer") {
                                         vm.sendComment()
                                     }
                                     .buttonStyle(.borderedProminent)
                                     .tint(.purpleChord)
                                 }
-
+                                
                                 Spacer()
-
+                                
                                 ButtonComment(isSelected: vm.isCommentSelected) {
                                     vm.writeComment()
                                 }
                             }
                         }
-                        .padding(.horizontal)
-                        .padding(.bottom)
+                        .padding(.horizontal, 35)
+                        .padding(.vertical)
+                        // fin encart commentaire
+                        
+                        
                     }
-                }
-            }
+                    // fin écran swipe
+                    
+                } // fin VStack
+            } // Scrollview
             .onAppear {
                 vm.applyDefaultRecommendationsIfNeeded()
             }
@@ -134,6 +152,7 @@ struct RecommendationsView: View {
                         .font(.custom("Outfit-Bold", size: 40))
                         .foregroundStyle(Color(.redChord))
                 }
+                
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         vm.comeBackLater()
@@ -142,13 +161,17 @@ struct RecommendationsView: View {
                             .foregroundStyle(.redChord)
                     }
                 }
-            }
-        }
-    }
-
+            } // fin toolbar
+            
+        } // Navigation Stack
+    } // Body
+    
+    
+// MARK: Gestes
     private var swipeCardContainer: some View {
         ZStack {
-            // Swipe vers la gauche : encart .redChord + icône et "Supprimer" à droite
+            
+            // Swipe vers la gauche
             if dragOffset < 0 {
                 Rectangle()
                     .fill(Color.redChord.opacity(0.25 + (0.65 * deleteProgress)))
@@ -166,7 +189,7 @@ struct RecommendationsView: View {
                     }
             }
 
-            // Swipe vers la droite : encart .purpleChord + chevron et "Recommendation suivante" à gauche
+            // Swipe vers la droite
             if dragOffset > 0 {
                 Rectangle()
                     .fill(Color.purpleChord.opacity(0.25 + (0.65 * nextProgress)))
@@ -184,9 +207,20 @@ struct RecommendationsView: View {
                     }
             }
 
-            // Rectangle / pochette qui défile horizontalement sans pivoter
-            swipeCardContent
-                .offset(x: dragOffset)
+            Swipecard(
+                music: vm.currentMusic,
+                artistName: vm.primaryArtistName,
+                isPlaying: vm.isPlaying,
+                isFavorite: vm.isMusicFavorite(vm.currentMusic, in: libraries),
+                onTogglePlay: {
+                    vm.togglePlay()
+                },
+                onToggleFavorite: {
+                    var mutableLibraries = libraries
+                    vm.toggleFavorite(vm.currentMusic, in: &mutableLibraries, context: modelContext)
+                }
+            )
+            .offset(x: dragOffset)
         }
         .frame(maxWidth: .infinity)
         .frame(height: 400)
@@ -209,72 +243,11 @@ struct RecommendationsView: View {
                 }
         )
     }
+    
+} // fin struct
 
-    private var swipeCardContent: some View {
-        ZStack {
-            if let url = URL(string: vm.currentMusic.image), !vm.currentMusic.image.isEmpty {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image
-                            .resizable()
-                            .scaledToFill()
-                    case .failure, .empty:
-                        Color.gray.opacity(0.3)
-                    @unknown default:
-                        Color.gray.opacity(0.3)
-                    }
-                }
-            } else {
-                Color.gray.opacity(0.3)
-            }
-
-            LinearGradient(
-                colors: [.yellowChord.opacity(0.6), .clear, .yellowChord.opacity(0.6)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
-            Button {
-                vm.togglePlay()
-            } label: {
-                Image(systemName: vm.isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                    .foregroundStyle(.purpleChord)
-                    .font(.system(size: 110))
-            }
-
-            VStack {
-                Spacer()
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(vm.currentMusic.titre)
-                            .font(.system(size: 28, weight: .semibold))
-                        Text(vm.primaryArtistName)
-                    }
-                    .padding()
-                    .foregroundStyle(.white)
-
-                    Spacer()
-
-                    ButtonFavorite(
-                        music: vm.currentMusic,
-                        isFavorite: vm.isMusicFavorite(vm.currentMusic, in: libraries),
-                        action: {
-                            var mutableLibraries = libraries
-                            vm.toggleFavorite(vm.currentMusic, in: &mutableLibraries, context: modelContext)
-                        }
-                    )
-                    .shadow(color: .black.opacity(0.5), radius: 5)
-                    .padding()
-                }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 400)
-        .clipped()
-    }
-}
-
+    
+// MARK: Preview
 #Preview {
     RecommendationsView()
         .modelContainer(for: [LibraryModel.self], inMemory: true)
