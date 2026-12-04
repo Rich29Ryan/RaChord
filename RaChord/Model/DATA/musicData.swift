@@ -20,12 +20,14 @@ enum Genres: String, CaseIterable, Codable {
     case funk = "Funk"
 }
 
-//pas besoin  des enums Mood et Moment
+//pas besoin  des enums Mood et Moment pour le moment
 
 enum Mood: String, CaseIterable, Codable {
     case happy = "Happy"
     case sad = "Sad"
     case chill = "Chill"
+    case neutral = "neutral"
+    case angry = "angry"
 }
 
 enum Moment: String, CaseIterable, Codable {

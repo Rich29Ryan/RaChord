@@ -42,7 +42,7 @@ struct RecommendationsView: View {
                         
                         
     // MARK: Reco
-                        ZStack{
+                        /*/                        ZStack{
                             if let url = URL(string: vm.currentMusic.image), !vm.currentMusic.image.isEmpty {
                                 AsyncImage(url: url) { phase in
                                     switch phase {
@@ -108,7 +108,7 @@ struct RecommendationsView: View {
                                     Spacer()
                                     ButtonFavorite (
                                         music: vm.currentMusic,
-                                        isFavorite: allFavoriteMusics.containsMusic(vm.currentMusic),
+                                        isFavorite: ().containsMusic(vm.currentMusic),
                                         action: {
                                             var updated = allFavoriteMusics
                                                 updated.addFavorite(vm.currentMusic, context: modelContext)
@@ -126,6 +126,7 @@ struct RecommendationsView: View {
                         //                .frame(maxWidth: .infinity)
                         .frame(height: 400)
                         .clipped()
+                         */
                         
     // MARK: slider
                         @Bindable var vm = vm
