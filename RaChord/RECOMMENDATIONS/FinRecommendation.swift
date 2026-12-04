@@ -8,63 +8,44 @@
 import SwiftUI
 
 struct FinRecommendation: View {
-    
+    var people: String = "Jeanne"
+    var onBack: (() -> Void)? = nil
     @State private var isSelected = false
-    
-    
+
     var body: some View {
-        NavigationStack{
+        ZStack {
+            Color(.secondarySystemBackground)
             
-            // Reco
-            ZStack (alignment: .center){
-                Color(.secondarySystemBackground)
-                
-                
-                HStack{
-                    Button {
-                        
+
+                VStack(spacing: 16) {
+                    Text(
+                        """
+                        Tu as fait le tour des reco de \(people) ! 🎧
+
+                        Rendez-vous demain
+                        pour de nouvelles découvertes.
+                        """
+                    )
+                    .multilineTextAlignment(.center)
+
+                    NavigationLink {
+                        // Remplacez RecapView() par le nom exact de votre vue bibliothèque / récapitulatif
+                        RecapView()
                     } label: {
-                        Image(systemName: "chevron.backward.circle.fill")
-                            .foregroundStyle(.purpleChord)
+                        Text("En attendant, tu peux retrouver tes titres préférés dans le Récap !")
+                            .font(.subheadline.bold())
+                            .multilineTextAlignment(.center)
+                            .padding()
+                            .frame(maxWidth: .infinity)
+                            .background(.purpleChord)
+                            .foregroundStyle(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
                     }
-                    
-                    VStack{
-                        Text(
-                     """
-                     Tu as fait le tour des reco de Jeanne ! 🎧 
-                     Rendez-vous demain
-                     pour de nouvelles découvertes.
-                     """
-                        )
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(.redChord)
-                        
-                        ButtonPurple(
-                            title:
-                            """
-                            En attendant, 
-                            tu peux retrouver 
-                            tes titres préférés 
-                            dans le Récap !
-                            """,
-                            isSelected: false,
-                            action: { isSelected.toggle()}
-                        )
-                        .padding(.top,40)
-                    }
-                    .padding()
-                    
                 }
-                .padding()
-                
-                
-                
-                
-            }
-            .frame(height: 400)
-            .clipped()
-            
+            .padding()
         }
+        .frame(height: 400)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 }
 
