@@ -42,6 +42,12 @@ struct RecommendationsView: View {
                         
                         
     // MARK: Reco
+                        
+                        if let music = currentMusic {
+                                                swipeableCard(for: music)
+                                                    .padding(.horizontal)
+                                                    .padding(.vertical, 8)
+                        
                         ZStack{
                             if let url = URL(string: vm.currentMusic.image), !vm.currentMusic.image.isEmpty {
                                 AsyncImage(url: url) { phase in

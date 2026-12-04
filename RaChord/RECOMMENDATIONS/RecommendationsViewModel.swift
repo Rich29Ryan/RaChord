@@ -19,6 +19,14 @@ import Observation
 final class RecommendationsViewModel {
 
     // MARK: - Variables à ne pas modifier
+    
+    @State private var currentIndex = 0
+        @State private var dragOffset: CGFloat = 0
+        @State private var isSelected = false
+
+        private var currentMusic: Music? {
+            guard musics.indices.contains(currentIndex) else { return nil }
+            return musics[currentIndex]
 
     var currentMusic: Music
     var selectedMusic1: Music
