@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct shareView: View {
     var body: some View {
@@ -37,4 +38,5 @@ struct shareView: View {
 
 #Preview {
     shareView()
+        .modelContainer(for: [Music.self, Artist.self, SongComment.self], inMemory: true)
 }

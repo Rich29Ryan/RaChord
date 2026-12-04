@@ -15,7 +15,6 @@ struct RootView: View {
     var body: some View {
         ContentView()
             .environment(recommendationsVM)
-            .modelContainer(for: [Library.self], inMemory: true)
             .onAppear {
                 // Optionnel : seed initial si la base est vide
             }

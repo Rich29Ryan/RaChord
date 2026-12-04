@@ -106,7 +106,7 @@ struct RecommendationsView: View {
                                     .padding()
                                     .foregroundStyle(.white)
                                     Spacer()
-                                    ButtonFavorite (
+                                    /*ButtonFavorite (
                                         music: vm.currentMusic,
                                         isFavorite: allFavoriteMusics.containsMusic(vm.currentMusic),
                                         action: {
@@ -117,6 +117,7 @@ struct RecommendationsView: View {
                                     )
                                         .shadow(color: .black.opacity(0.5), radius: 5 )
                                         .padding()
+                                     */
                                     
                                 }
                             }

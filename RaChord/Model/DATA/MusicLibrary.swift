@@ -42,3 +42,13 @@ enum Category: String, CaseIterable, Codable {
 }
 
 
+@Model
+final class SongComment {
+    @Attribute(.unique) var trackId: Int
+    var text: String
+
+    init(trackId: Int, text: String) {
+        self.trackId = trackId
+        self.text = text
+    }
+}

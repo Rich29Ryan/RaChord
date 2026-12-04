@@ -22,7 +22,7 @@ class ManageSongChoose {
     var songchoose: [ITunesSong] = []
     var songChooseNow: [ITunesSong] = []
     
-    func AddSongToHistory(songName: String, songCoverUrl: URL, songArtist: String, songAlbum : String, songId: Int, songPreview: URL) {
+    func AddSongToHistory(songName: String, songCoverUrl: URL, songArtist: String, songAlbum : String, songId: Int, songPreview: URL?) {
         songChooseNow.append(ITunesSong(trackId: songId, trackName: songName, artistName: songArtist, collectionName: songAlbum, artworkUrl100: songCoverUrl, previewUrl: songPreview))
     }
     func DeletesSongToHistory(songId: Int) {
