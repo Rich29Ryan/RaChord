@@ -65,6 +65,8 @@ class Music {
     var moment: [Moment]
     var energie: [Energy]
     var image: String
+    var previewUrl: String? = nil
+    var trackViewUrl: String? = nil
 
     init(titre: String, artist: [Artist], album: String, genre: [Genres], mood: [Mood], moment: [Moment], energie: [Energy], image: String) {
         self.titre = titre

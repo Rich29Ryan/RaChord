@@ -11,54 +11,49 @@ import SwiftData
 struct RecommendationsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var libraries: [LibraryModel]
-    
-    //SWIPE
-    
+
+    // SWIPE
     @State private var vm = RecommendationsViewModel()
     @State private var dragOffset: CGFloat = 0
-    /// mesure le déplacement horizontal de la carte musicale pendant un DragGesture
-    
+    @State private var isDraggingSlider = false
+
     private let swipeThreshold: CGFloat = 100
-    /// distance horizontale minimale (en points SwiftUI) que l'utilisateur doit parcourir avec son doigt lors d'un DragGesture pour valider le swipe.
-    
+
     private var deleteProgress: Double {
         guard dragOffset < 0 else { return 0 }
         return min(Double(-dragOffset / swipeThreshold), 1.0)
     }
-    
+
     private var nextProgress: Double {
         guard dragOffset > 0 else { return 0 }
         return min(Double(dragOffset / swipeThreshold), 1.0)
     }
-    
-    
+
     // Barre de préférences
-    
     private var currentMoodLabel: String {
         vm.currentMusic.mood.first.map(\.rawValue) ?? "Humeur"
     }
-    
+
     private var currentMomentLabel: String {
         vm.currentMusic.moment.first.map(\.rawValue) ?? "Moment"
     }
-    
+
     private var currentGenreLabel: String {
         vm.currentMusic.genre.first.map(\.rawValue) ?? "Genre"
     }
-    
+
     private var currentEnergyLabel: String {
         vm.currentMusic.energie.first.map(\.rawValue) ?? "Énergie"
     }
-    
-    
-    //MARK: BODY
+
+    // MARK: BODY
     var body: some View {
         @Bindable var vm = vm
-        
+
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
-                    
+
                     // Barre de préférences
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -70,12 +65,12 @@ struct RecommendationsView: View {
                     }
                     .padding(.top, 30)
                     .padding(.horizontal, 35)
-                    
+
                     // Phrase de partage de la sélection
                     Text("\(vm.people) te partage sa sélection du jour")
                         .padding(.horizontal, 35)
                         .padding(.bottom, 10)
-                    
+
                     // Ecran swipe
                     if vm.isFinished {
                         FinRecommendation(people: vm.people) {
@@ -86,47 +81,55 @@ struct RecommendationsView: View {
                     } else {
                         swipeCardContainer
                             .padding(.horizontal)
-                        
+
                         // Slider de lecture
                         HStack(spacing: 4) {
                             Slider(
                                 value: $vm.playedTrack,
-                                in: vm.startTrack...max(vm.endTrack, vm.startTrack + 0.1)
+                                in: vm.startTrack...max(vm.endTrack, vm.startTrack + 0.1),
+                                onEditingChanged: { editing in
+                                    isDraggingSlider = editing
+                                    if !editing {
+                                        vm.seekPreview(to: vm.playedTrack)
+                                    }
+                                }
                             )
                             .tint(.purpleChord)
-                            
+                            .disabled(vm.currentMusic.previewUrl == nil)
+
                             Text(vm.formatTime(vm.playedTrack))
+                                .monospacedDigit()
                             Text("/")
                             Text(vm.formatTime(vm.endTrack))
-                            
+                                .monospacedDigit()
                         }
                         .padding(.horizontal, 35)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        
+
                         // Commentaire
                         VStack(alignment: .leading, spacing: 6) {
                             Text(vm.people)
                                 .bold()
                                 .foregroundStyle(.purpleChord)
-                            
+
                             Text(vm.sentText.isEmpty ? vm.currentComment : vm.sentText)
                                 .italic()
-                            
+
                             HStack {
                                 if vm.isCommentSelected {
                                     TextField("Ajouter un commentaire...", text: $vm.newCommentDraft)
                                         .textFieldStyle(.roundedBorder)
-                                    
+
                                     Button("Envoyer") {
                                         vm.sendComment()
                                     }
                                     .buttonStyle(.borderedProminent)
                                     .tint(.purpleChord)
                                 }
-                                
+
                                 Spacer()
-                                
+
                                 ButtonComment(isSelected: vm.isCommentSelected) {
                                     vm.writeComment()
                                 }
@@ -134,16 +137,14 @@ struct RecommendationsView: View {
                         }
                         .padding(.horizontal, 35)
                         .padding(.vertical)
-                        // fin encart commentaire
-                        
-                        
                     }
-                    // fin écran swipe
-                    
-                } // fin VStack
-            } // Scrollview
+                }
+            }
             .onAppear {
                 vm.applyDefaultRecommendationsIfNeeded()
+            }
+            .onDisappear {
+                vm.stopAndClearPlayer()
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -152,7 +153,7 @@ struct RecommendationsView: View {
                         .font(.custom("Outfit-Bold", size: 40))
                         .foregroundStyle(Color(.redChord))
                 }
-                
+
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         vm.comeBackLater()
@@ -161,16 +162,14 @@ struct RecommendationsView: View {
                             .foregroundStyle(.redChord)
                     }
                 }
-            } // fin toolbar
-            
-        } // Navigation Stack
-    } // Body
-    
-    
-// MARK: Gestes
+            }
+        }
+    }
+
+    // MARK: Gestes
     private var swipeCardContainer: some View {
         ZStack {
-            
+
             // Swipe vers la gauche
             if dragOffset < 0 {
                 Rectangle()
@@ -213,7 +212,7 @@ struct RecommendationsView: View {
                 isPlaying: vm.isPlaying,
                 isFavorite: vm.isMusicFavorite(vm.currentMusic, in: libraries),
                 onTogglePlay: {
-                    vm.togglePlay()
+                    vm.togglePreviewPlayback()
                 },
                 onToggleFavorite: {
                     var mutableLibraries = libraries
@@ -243,10 +242,8 @@ struct RecommendationsView: View {
                 }
         )
     }
-    
-} // fin struct
+}
 
-    
 // MARK: Preview
 #Preview {
     RecommendationsView()
