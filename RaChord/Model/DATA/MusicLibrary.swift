@@ -11,8 +11,8 @@ import SwiftData
 // Bibliothèque des musiques partagées et reçues
 
 @Model
-final class Library { //changer en LibraryModel
-    var trackId: Int? // id iTunes
+final class LibraryModel { //changer en LibraryModel
+    @Attribute(.unique) var trackId: Int? // id iTunes
     var addedDate: Int
     var category: [Category]? // choix enum plutot que des booléens
     var music: [Music]

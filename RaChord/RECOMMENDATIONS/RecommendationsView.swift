@@ -5,7 +5,7 @@
 //  Created by apprenant05 on 30/11/2026.
 //
 
-import SwiftUI
+/*import SwiftUI
 import SwiftData
 
 struct RecommendationsView: View {
@@ -265,4 +265,4 @@ struct RecommendationsView: View {
         .modelContainer(for: [Library.self], inMemory: true)
         .environment(RecommendationsViewModel())
 
-}
+ }*/
