@@ -108,35 +108,81 @@ struct RecommendationsView: View {
                         .foregroundStyle(.secondary)
 
                         // Commentaire
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(vm.people)
+                        // Commentaire
+                        VStack (alignment: .leading){
+                            Text("\(vm.people)")
                                 .bold()
                                 .foregroundStyle(.purpleChord)
-
-                            Text(vm.sentText.isEmpty ? vm.currentComment : vm.sentText)
+                            Text (vm.commentText)
                                 .italic()
+                            ButtonComment(isSelected: vm.isCommentSelected) {
+                                vm.writeComment()
+                                }
+                                    .frame(maxWidth: .infinity, alignment: .topTrailing)
+                            
+                            // champs ecrire un commentaire
+                            if vm.isCommentSelected {
+                                    HStack(spacing: 8) {
+                                        TextField("Écrire un commentaire...", text: $vm.newCommentDraft)
+                                            .textFieldStyle(.roundedBorder)
+                                            .onSubmit {
+                                                vm.sendComment()
+                                            }
 
-                            HStack {
-                                if vm.isCommentSelected {
-                                    TextField("Ajouter un commentaire...", text: $vm.newCommentDraft)
-                                        .textFieldStyle(.roundedBorder)
-
-                                    Button("Envoyer") {
-                                        vm.sendComment()
+                                        Button {
+                                            vm.sendComment()
+                                        } label: {
+                                            Text("Envoyer")
+                                                .font(.subheadline.weight(.semibold))
+                                                .foregroundStyle(.white)
+                                                .padding(.horizontal, 14)
+                                                .padding(.vertical, 8)
+                                                .background(
+                                                    Capsule()
+                                                        .fill(vm.newCommentDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                                              ? Color.gray.opacity(0.4)
+                                                              : Color.purpleChord)
+                                                )
+                                        }
+                                        .buttonStyle(.plain)
+                                        .disabled(vm.newCommentDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                                     }
-                                    .buttonStyle(.borderedProminent)
-                                    .tint(.purpleChord)
+                                    .padding(.vertical)
                                 }
+                               ///
+                            
+                            if !vm.sentText.isEmpty {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: "arrowshape.turn.up.left.fill")
+                                                .font(.caption2)
+                                                .foregroundStyle(.purpleChord)
+                                            Text("Ta réponse à \(vm.people)")
+                                                .font(.footnote.weight(.semibold))
+                                                .foregroundStyle(.secondary)
+                                        }
 
-                                Spacer()
-
-                                ButtonComment(isSelected: vm.isCommentSelected) {
-                                    vm.writeComment()
-                                }
+                                        Text(vm.sentText) // ex. "Ff" ou "Gros coup de cœur !"
+                                            .font(.subheadline)
+                                            .foregroundStyle(.primary)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 8)
+                                            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                                    }
+                                    
                             }
-                        }
-                        .padding(.horizontal, 35)
-                        .padding(.vertical)
+                            
+                            }
+                            .safeAreaPadding()
+                            .background(Color.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 20))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 20)
+                                    .stroke(Color.gray.opacity(0.3), lineWidth: 1)
+                            )
+                            .shadow(color: .black.opacity(0.08), radius: 6, x: 0, y: 2)
+                            .padding(.horizontal, 35)
+                            .padding(.top, 16)
                     }
                 }
             }
