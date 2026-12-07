@@ -169,7 +169,7 @@ struct EnviesView: View {
         .background(Color(.systemGroupedBackground))
         // Navigation automatique vers RecommendationsView quand navigateToRecommendations passe à true
         .navigationDestination(isPresented: $vm.navigateToRecommendations) {
-            RecommendationsView(viewModel: recommendationsVM)
+            RecommendationsView()
         }
     }
 }
