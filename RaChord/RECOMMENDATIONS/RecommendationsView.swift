@@ -5,7 +5,7 @@
 //  Created by apprenant05 on 30/11/2026.
 //
 
-/*import SwiftUI
+import SwiftUI
 import SwiftData
 
 struct RecommendationsView: View {
@@ -13,9 +13,13 @@ struct RecommendationsView: View {
     @Query private var libraries: [LibraryModel]
 
     // SWIPE
-    @State private var vm = RecommendationsViewModel()
+    @State private var vm: RecommendationsViewModel
     @State private var dragOffset: CGFloat = 0
     @State private var isDraggingSlider = false
+
+    init(viewModel: RecommendationsViewModel? = nil) {
+        _vm = State(initialValue: viewModel ?? RecommendationsViewModel())
+    }
 
     private let swipeThreshold: CGFloat = 100
 

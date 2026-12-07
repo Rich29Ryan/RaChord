@@ -25,7 +25,6 @@ final class EnviesViewModel {
     
     @MainActor
     func recevoirRecos(
-        profil: Profil?,
         recommendationsVM: RecommendationsViewModel,
         context: ModelContext
     ) async {
@@ -34,33 +33,16 @@ final class EnviesViewModel {
         defer { isLoading = false }
         
         do {
-            // 1. Appel au service (assurez-vous que fetchThreeMusics existe dans ITunesService)
-            let threeMusics = try await ITunesService.fetchThreeMusics(
-                humeur: humeur,
-                moment: moment,
-                energie: energie,
-                decouverte: decouverte,
-                genres: genres
-            )
-            
+            let threeMusics = selectMusic()
+
             guard !threeMusics.isEmpty else {
                 errorMessage = "Aucune musique trouvée pour ces critères."
                 return
             }
             
-            // 2. Sauvegarde dans SwiftData si un profil existe
-            if let profil {
-                let newLibrary = Library(
-                    addedDate: Int(Date().timeIntervalSince1970),
-                    category: "received", // À adapter si c'est un enum (ex: .received)
-                    musics: threeMusics
-                )
-                context.insert(newLibrary)
-                profil.allReceivedMusics.append(newLibrary)
-                try context.save()
-            }
-            
-            // 3. Mise à jour du ViewModel des recommandations et déclenchement de la navigation
+            context.insert(LibraryModel(category: [.received], music: threeMusics))
+            try context.save()
+
             recommendationsVM.applyRecommendations(threeMusics)
             navigateToRecommendations = true
             
@@ -68,12 +50,32 @@ final class EnviesViewModel {
             errorMessage = "Erreur : \(error.localizedDescription)"
         }
     }
+
+    private func selectMusic() -> [Music] {
+        let moods: [Mood] = [.happy, .sad, .angry, .neutral]
+        let mood = moods[min(max(Int(humeur.rounded()), 0), moods.count - 1)]
+        let moments = Moment.allCases
+        let selectedMoment = moments[min(max(Int(moment.rounded()), 0), moments.count - 1)]
+        let energies = Energy.allCases
+        let energyIndex = Int((energie * Double(energies.count - 1)).rounded())
+        let energy = energies[min(max(energyIndex, 0), energies.count - 1)]
+
+        let ranked = makeBaseMusics().map { music in
+            let matchesGenre = !genres.isDisjoint(with: music.genre)
+            let score = (matchesGenre ? 2 * (1 - decouverte) : 0)
+                + (music.mood.contains(mood) ? 1 : 0)
+                + (music.moment.contains(selectedMoment) ? 1 : 0)
+                + (music.energie.contains(energy) ? 1 : 0)
+            return (music: music, score: score)
+        }
+
+        return ranked.sorted { $0.score > $1.score }.prefix(3).map(\.music)
+    }
 }
 
 struct EnviesView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(RecommendationsViewModel.self) private var recommendationsVM
-    @Query private var profils: [Profil]
     
     @State private var vm = EnviesViewModel()
     
@@ -154,7 +156,6 @@ struct EnviesView: View {
                 PrimaryButton(title: vm.isLoading ? "Chargement..." : "Recevoir 3 reco !") {
                     Task {
                         await vm.recevoirRecos(
-                            profil: profils.first,
                             recommendationsVM: recommendationsVM,
                             context: modelContext
                         )
@@ -168,7 +169,7 @@ struct EnviesView: View {
         .background(Color(.systemGroupedBackground))
         // Navigation automatique vers RecommendationsView quand navigateToRecommendations passe à true
         .navigationDestination(isPresented: $vm.navigateToRecommendations) {
-            RecommendationsView()
+            RecommendationsView(viewModel: recommendationsVM)
         }
     }
 }
@@ -176,7 +177,7 @@ struct EnviesView: View {
 #Preview {
     NavigationStack {
         EnviesView()
-            .modelContainer(for: [Profil.self, Library.self], inMemory: true)
+            .modelContainer(for: [LibraryModel.self], inMemory: true)
             .environment(RecommendationsViewModel())
     }
 }
