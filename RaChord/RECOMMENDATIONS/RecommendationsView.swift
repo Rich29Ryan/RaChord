@@ -16,6 +16,7 @@ struct RecommendationsView: View {
     @State private var audioVM = AudioPreviewModel()
     @State private var dragOffset: CGFloat = 0
 
+
     private let swipeThreshold: CGFloat = 100
 
     private var deleteProgress: CGFloat {

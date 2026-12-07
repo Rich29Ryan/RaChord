@@ -15,6 +15,6 @@ struct RaChordApp: App {
         WindowGroup {
             RootView()
         }
-        .modelContainer(for: [LibraryModel.self])
+        .modelContainer(for: [LibraryModel.self, Music.self, Artist.self, SongComment.self])
     }
 }

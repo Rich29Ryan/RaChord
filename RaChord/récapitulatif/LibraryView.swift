@@ -32,7 +32,7 @@ struct LibraryView: View {
             }
         }
     }
-
+//appeler en @query le tableau afin de faire le picker
 
 #Preview {
     LibraryView()

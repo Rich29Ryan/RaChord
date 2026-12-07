@@ -6,8 +6,11 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct shareView: View {
+    var onFinish: () -> Void
+
     var body: some View {
         NavigationStack {
             VStack {
@@ -15,7 +18,7 @@ struct shareView: View {
                     .font(.title2)
                     .fontWeight(.bold)
                 NavigationLink {
-                  AddShare()
+                    AddShare(onFinish: onFinish)
                 } label: {
                     Text("C'est parti")
                         .foregroundStyle(.white)
@@ -26,9 +29,7 @@ struct shareView: View {
                 }
                 .padding()
                 
-                NavigationLink{
-                        LibraryView()
-                } label: {
+                Button(action: onFinish) {
                     Text("Plus tard")
                         .foregroundStyle(.purpleChord)
                         .underline()
@@ -41,5 +42,6 @@ struct shareView: View {
 }
 
 #Preview {
-    shareView()
+    shareView(onFinish: {})
+        .modelContainer(for: [Music.self, Artist.self, SongComment.self], inMemory: true)
 }

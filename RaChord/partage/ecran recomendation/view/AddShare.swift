@@ -1,32 +1,29 @@
-//
-//  AddShare.swift
-//  RaChord
-//
-//  Created by Apprenant 106 on 30/11/2026.
-//
+
 import SwiftUI
 import SwiftData
 
 struct AddShare: View {
+    let onFinish: () -> Void
+
     @Environment(\.modelContext) private var modelContext
+
     @State private var viewModel = AddShareViewModel()
+    @State private var manager = ManageSongChoose()
+    @State private var searchText = ""
+
     @Query(sort: \Music.titre)
     private var music: [Music]
-    @State private var manager = ManageSongChoose()
-    
+
     @Query(sort: \Artist.nameArist)
     private var artist: [Artist]
-    @State private var searchText = ""
+
     var filteredMusic: [Music] {
         music.filter {
             $0.titre.localizedCaseInsensitiveContains(searchText)
         }
     }
-    private let itunesService = ITunesService()
-    
-    
+
     var body: some View {
-        NavigationStack {
         ZStack {
             VStack {
                 HStack {
@@ -34,82 +31,80 @@ struct AddShare: View {
                         .font(.largeTitle)
                         .bold()
                         .foregroundStyle(.redChord)
+
                     Spacer()
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 5)
-                
+
                 HStack(spacing: 12) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 24))
+                        .foregroundStyle(.purpleChord)
 
-                        Image(systemName: "magnifyingglass")
-                            .font(.system(size: 24))
-                            .foregroundStyle(.purpleChord)
-
-                        TextField(
-                            "",
-                            text: $searchText,
-                            prompt: Text("Recherche un son")
-                                .foregroundColor(.purpleChord)
-                        )
-                        .font(.system(size: 22))
-                        .tint(.purple)
-
-                    }
-
+                    TextField(
+                        "",
+                        text: $searchText,
+                        prompt: Text("Recherche un son")
+                            .foregroundColor(.purpleChord)
+                    )
+                    .font(.system(size: 22))
+                    .tint(.purple)
+                }
                 .padding()
                 .background(.gray.opacity(0.15))
-                .clipShape(RoundedRectangle(cornerRadius: 15))
+                .clipShape(
+                    RoundedRectangle(cornerRadius: 15)
+                )
                 .padding(.horizontal)
-                
+
                 ScrollView {
-                    VStack {
-                        
-                        
+                    LazyVStack {
                         ForEach(viewModel.itunesSongs) { song in
-                            
                             songCardView(
                                 coverSong: song.artworkUrl100?.absoluteString ?? "",
                                 songName: song.trackName,
                                 songArtist: song.artistName,
                                 album: song.collectionName ?? "",
                                 songId: song.trackId,
-                                songPreview: song.previewUrl ?? URL(string: "https://example.com")!,
-                                isSelect: false,
+                                songPreview: song.previewUrl,
                                 manager: manager
                             )
                             .padding(.horizontal)
                             .padding(.vertical, 4)
-                            
                         }
-                        
+
                         HStack {
-                            ForEach(manager.songChooseNow) {
-                                choosenSong in
-                                Text(choosenSong.trackName)
-                                
+                            ForEach(manager.songChooseNow) { chosenSong in
+                                Text(chosenSong.trackName)
                             }
                         }
                     }
                 }
-                
-                NavigationLink {
-                    commentView(songChoosen: $manager.songChooseNow)
-                } label: {
 
+                NavigationLink {
+                    commentView(manager: manager, onFinish: onFinish)
+                } label: {
                     Text("PARTAGER")
                         .foregroundStyle(.white)
                         .bold()
                         .padding(20)
-                        .background(.purpleChord, in: RoundedRectangle(cornerRadius: 30))
-                        .opacity(manager.songChooseNow.count >= 3 ? 1.0 : 0.0)
+                        .background(
+                            .purpleChord,
+                            in: RoundedRectangle(cornerRadius: 30)
+                        )
                 }
-            }
+                .disabled(manager.songChooseNow.count < 3)
+                .opacity(
+                    manager.songChooseNow.count >= 3 ? 1.0 : 0.0
+                )
             }
         }
         .task(id: searchText) {
             await viewModel.searchITunes(searchText)
         }
     }
+
     func loadMusics() {
         let musics = makeBaseMusics()
 
@@ -127,15 +122,14 @@ struct AddShare: View {
             print("Erreur SwiftData : \(error)")
         }
     }
-    
 }
-    
-    
 
 #Preview {
-    AddShare()
+    NavigationStack {
+        AddShare(onFinish: {})
+    }
         .modelContainer(
-            for: [Music.self, Artist.self],
+            for: [Music.self, Artist.self, SongComment.self],
             inMemory: true
         )
 }

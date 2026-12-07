@@ -9,10 +9,10 @@ import Foundation
 import SwiftData
 
 @Model
-final class LibraryModel {
-    var trackId: Int? // id iTunes
+final class LibraryModel { //changer en LibraryModel
+    @Attribute(.unique) var trackId: Int? // id iTunes
     var addedDate: Int
-    var category: [Category]?
+    var category: [Category]? // choix enum plutot que des booléens
     var music: [Music]
 
     init(
@@ -91,5 +91,16 @@ extension Array where Element == LibraryModel {
             context.insert(newEntry)
             append(newEntry)
         }
+    }
+}
+
+@Model
+final class SongComment {
+    @Attribute(.unique) var trackId: Int
+    var text: String
+
+    init(trackId: Int, text: String) {
+        self.trackId = trackId
+        self.text = text
     }
 }
