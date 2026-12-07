@@ -210,6 +210,8 @@ struct RecommendationsView: View {
                     }
                 }
             }
+            // fin toolbar
+            
         }
     }
 
