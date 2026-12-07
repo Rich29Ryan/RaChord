@@ -10,27 +10,35 @@ import Observation
 import SwiftData
 import AVFoundation
 
+enum SwipeAction {
+    case delete
+    case next
+    case none
+}
+
 @Observable
+@MainActor
 final class RecommendationsViewModel {
 
-    // MARK: - État de sélection et navigation
-
-    private var player: AVPlayer?
-    private var timeObserverToken: Any?
-    private var endObserverToken: Any?
-    private var isSeeking = false
-
-    var currentIndex = 0
-    var isFinished = false
+    // MARK: - Données personnalisées
 
     var currentMusic: Music
     var selectedMusic1: Music
     var selectedMusic2: Music
     var selectedMusic3: Music
     var receivedSelections: [Music]
-    var deletedMusicIDs: Set<PersistentIdentifier> = []
 
+    var currentIndex = 0
+    var isFinished = false
+    var deletedMusicIDs: Set<PersistentIdentifier> = []
     private var hasCustomRecommendations = false
+
+    private var trackIDsByMusicID: [PersistentIdentifier: Int] = [:]
+    private var previewURLsByMusicID: [PersistentIdentifier: URL] = [:]
+
+    var currentTrackId: Int? {
+        trackIDsByMusicID[currentMusic.id]
+    }
 
     var primaryArtistName: String {
         currentMusic.artist.first?.nameArist ?? ""
@@ -47,24 +55,27 @@ final class RecommendationsViewModel {
 
     // MARK: - Variables à ne pas modifier
 
-    var isCommentSelected = false
-    var newCommentDraft = ""
-    var sentText = ""
-
-    var isPlaying = false
-
-    // en secondes
-    var playedTrack: Double = 0
-    var startTrack: Double = 0
-    var endTrack: Double = 0.1
-
-    // MARK: - Variables personnalisées
-
     var people = "Jeanne"
     var commentText = "Ma découverte de la semaine!!!"
     var comJeanne1 = "Ma découverte de la semaine!!!"
     var comJeanne2 = "Super morceau 🎶"
     var comJeanne3 = "Ca donne des good vibes 😃"
+
+    var isCommentSelected = false
+    var newCommentDraft = ""
+    var sentText = ""
+
+    var isPlaying = false
+    var isSeeking = false
+
+    // en secondes
+    var playedTrack: Double = 0
+    var startTrack: Double = 0
+    var endTrack: Double = 30
+
+    @ObservationIgnored private var player: AVPlayer?
+    @ObservationIgnored private var timeObserverToken: Any?
+    @ObservationIgnored private var endObserverToken: Any?
 
     init(currentMusic: Music? = nil) {
         let defaults = Self.defaultMusics()
@@ -89,14 +100,166 @@ final class RecommendationsViewModel {
         return String(format: "%d:%02d", minutes, remainingSeconds)
     }
 
-    // MARK: - Fonctions
+    // MARK: - Audio (lié à currentMusic + iTunes)
+
+    func trackId(for music: Music) -> Int? {
+        trackIDsByMusicID[music.id]
+    }
+
+    func registerITunesMetadata(for music: Music, trackId: Int?, previewUrl: URL?) {
+        if let trackId {
+            trackIDsByMusicID[music.id] = trackId
+        }
+        if let previewUrl {
+            previewURLsByMusicID[music.id] = previewUrl
+        }
+    }
+
+    func loadPreviewForCurrentMusic(autoPlay: Bool = false) {
+        clearPlayerObservers()
+        player?.pause()
+        player = nil
+        playedTrack = startTrack
+        endTrack = 30
+
+        guard let url = previewURLsByMusicID[currentMusic.id] else {
+            isPlaying = false
+            return
+        }
+
+        configurePlayer(with: url, autoPlay: autoPlay)
+    }
+
+    private func configurePlayer(with url: URL, autoPlay: Bool = false) {
+        clearPlayerObservers()
+
+        let item = AVPlayerItem(url: url)
+        let newPlayer = AVPlayer(playerItem: item)
+        player = newPlayer
+
+        let interval = CMTime(seconds: 0.25, preferredTimescale: CMTimeScale(NSEC_PER_SEC))
+        timeObserverToken = newPlayer.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
+            let currentSeconds = CMTimeGetSeconds(time)
+            MainActor.assumeIsolated {
+                guard let self, !self.isSeeking else { return }
+                if currentSeconds.isFinite && currentSeconds >= 0 {
+                    self.playedTrack = min(currentSeconds, self.endTrack)
+                }
+                if let duration = newPlayer.currentItem?.duration.seconds, duration.isFinite && duration > 0 {
+                    self.endTrack = duration
+                }
+            }
+        }
+
+        endObserverToken = NotificationCenter.default.addObserver(
+            forName: AVPlayerItem.didPlayToEndTimeNotification,
+            object: item,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.isPlaying = false
+                self.playedTrack = self.startTrack
+                self.player?.seek(to: .zero)
+            }
+        }
+
+        if autoPlay {
+            newPlayer.play()
+            isPlaying = true
+        } else {
+            isPlaying = false
+        }
+    }
+
+    private func clearPlayerObservers() {
+        if let token = timeObserverToken, let activePlayer = player {
+            activePlayer.removeTimeObserver(token)
+            timeObserverToken = nil
+        }
+        if let token = endObserverToken {
+            NotificationCenter.default.removeObserver(token)
+            endObserverToken = nil
+        }
+    }
+
+    func seekPreview(to seconds: Double) {
+        let clamped = max(startTrack, min(seconds, endTrack))
+        playedTrack = clamped
+        let targetTime = CMTime(seconds: clamped, preferredTimescale: CMTimeScale(NSEC_PER_SEC))
+        player?.seek(to: targetTime)
+    }
+
+    func togglePreviewPlayback() {
+        if player == nil {
+            guard let url = previewURLsByMusicID[currentMusic.id] else { return }
+            configurePlayer(with: url, autoPlay: true)
+            return
+        }
+
+        guard let player else { return }
+        if isPlaying {
+            player.pause()
+            isPlaying = false
+        } else {
+            player.play()
+            isPlaying = true
+        }
+    }
+
+    func pausePreview() {
+        player?.pause()
+        isPlaying = false
+    }
+
+    func stopAndClearPlayer() {
+        clearPlayerObservers()
+        player?.pause()
+        player = nil
+        isPlaying = false
+        playedTrack = startTrack
+    }
+
+    // MARK: - Navigation & Swipe
+
+    func resolveSwipeAction(translationWidth: CGFloat, threshold: CGFloat = 100) -> SwipeAction {
+        if translationWidth < -threshold {
+            return .delete
+        } else if translationWidth > threshold {
+            return .next
+        } else {
+            return .none
+        }
+    }
+
+    func performSwipeAction(_ action: SwipeAction) {
+        switch action {
+        case .delete:
+            removeCurrentMusic()
+        case .next:
+            advanceMusic()
+        case .none:
+            break
+        }
+    }
 
     func applyDefaultRecommendationsIfNeeded() {
         guard !hasCustomRecommendations else { return }
-        applyRecommendations(Self.defaultMusics(), markAsCustom: false)
+        applyRecommendations(
+            Self.defaultMusics(),
+            trackIDsByMusicID: [:],
+            previewURLsByMusicID: [:],
+            markAsCustom: false
+        )
     }
 
-    func applyRecommendations(_ musics: [Music], peopleName: String? = nil, markAsCustom: Bool = true) {
+    func applyRecommendations(
+        _ musics: [Music],
+        trackIDsByMusicID: [PersistentIdentifier: Int] = [:],
+        previewURLsByMusicID: [PersistentIdentifier: URL] = [:],
+        peopleName: String? = nil,
+        markAsCustom: Bool = true
+    ) {
         guard !musics.isEmpty else { return }
 
         if markAsCustom {
@@ -106,6 +269,9 @@ final class RecommendationsViewModel {
         if let peopleName, !peopleName.isEmpty {
             people = peopleName
         }
+
+        self.trackIDsByMusicID = trackIDsByMusicID
+        self.previewURLsByMusicID = previewURLsByMusicID
 
         let fallback = musics.first!
         let first = musics[safe: 0] ?? fallback
@@ -122,15 +288,13 @@ final class RecommendationsViewModel {
         isFinished = false
         currentMusic = first
         sentText = ""
-        loadPreviewForCurrentMusic()
+        loadPreviewForCurrentMusic(autoPlay: false)
     }
 
-    /// Passe à la musique suivante (index 0 -> 1 -> 2), puis affiche FinRecommendation après la 3e
     func advanceMusic() {
         moveToNextAvailableMusic(from: currentIndex + 1)
     }
 
-    /// Marque le morceau courant comme supprimé et passe au suivant (ou FinRecommendation s'il n'en reste plus)
     func removeCurrentMusic() {
         if receivedSelections.indices.contains(currentIndex) {
             deletedMusicIDs.insert(receivedSelections[currentIndex].id)
@@ -140,6 +304,7 @@ final class RecommendationsViewModel {
 
     private func moveToNextAvailableMusic(from startIndex: Int) {
         sentText = ""
+        let shouldAutoPlay = isPlaying
 
         var idx = max(0, startIndex)
         while idx < receivedSelections.count {
@@ -147,7 +312,7 @@ final class RecommendationsViewModel {
             if !deletedMusicIDs.contains(candidate.id) {
                 currentIndex = idx
                 currentMusic = candidate
-                loadPreviewForCurrentMusic()
+                loadPreviewForCurrentMusic(autoPlay: shouldAutoPlay)
                 return
             }
             idx += 1
@@ -158,7 +323,8 @@ final class RecommendationsViewModel {
         isFinished = true
     }
 
-    // Commentaire
+    // MARK: - Commentaire
+
     func writeComment() {
         newCommentDraft = ""
         isCommentSelected.toggle()
@@ -173,7 +339,8 @@ final class RecommendationsViewModel {
         isCommentSelected = false
     }
 
-    // Favoris
+    // MARK: - Favoris
+
     func isMusicFavorite(_ track: Music, in libraries: [LibraryModel]) -> Bool {
         libraries.containsFavoriteMusic(track)
     }
@@ -184,127 +351,19 @@ final class RecommendationsViewModel {
 
     func toggleFavorite(
         _ track: Music? = nil,
+        trackId: Int? = nil,
         in libraries: inout [LibraryModel],
         context: ModelContext
     ) {
         let target = track ?? currentMusic
-        libraries.toggleFavorite(target, context: context)
+        let resolvedTrackId = trackId ?? trackIDsByMusicID[target.id]
+        libraries.toggleFavorite(target, trackId: resolvedTrackId, context: context)
         try? context.save()
     }
 
-    // Play (extrait 30s)
-    func loadPreviewForCurrentMusic() {
-        stopAndClearPlayer()
-        playedTrack = startTrack
-        endTrack = 30
-        isPlaying = false
-
-        guard let previewString = currentMusic.previewUrl,
-              let url = URL(string: previewString) else {
-            endTrack = 0.1
-            return
-        }
-
-        let playerItem = AVPlayerItem(url: url)
-        let newPlayer = AVPlayer(playerItem: playerItem)
-        self.player = newPlayer
-
-        Task { @MainActor in
-            if let duration = try? await playerItem.asset.load(.duration) {
-                let seconds = CMTimeGetSeconds(duration)
-                if seconds.isFinite && seconds > 0 {
-                    self.endTrack = seconds
-                }
-            }
-        }
-
-        let interval = CMTime(seconds: 0.1, preferredTimescale: CMTimeScale(NSEC_PER_SEC))
-        timeObserverToken = newPlayer.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
-            let currentSeconds = CMTimeGetSeconds(time)
-            guard currentSeconds.isFinite && currentSeconds >= 0 else { return }
-
-            Task { @MainActor [weak self] in
-                guard let self, !self.isSeeking else { return }
-                self.playedTrack = min(currentSeconds, self.endTrack)
-            }
-        }
-
-        endObserverToken = NotificationCenter.default.addObserver(
-            forName: AVPlayerItem.didPlayToEndTimeNotification,
-            object: playerItem,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                self.isPlaying = false
-                self.playedTrack = self.startTrack
-                self.player?.seek(to: .zero)
-            }
-        }
+    func comeBackLater() {
+        pausePreview()
     }
-
-    func togglePreviewPlayback() {
-        guard let previewString = currentMusic.previewUrl,
-              URL(string: previewString) != nil else {
-            return
-        }
-
-        if player == nil {
-            loadPreviewForCurrentMusic()
-        }
-
-        guard let player else { return }
-
-        if isPlaying {
-            player.pause()
-            isPlaying = false
-        } else {
-            player.play()
-            isPlaying = true
-        }
-    }
-
-    func seekPreview(to seconds: Double) {
-        guard let targetPlayer = player else { return }
-
-        isSeeking = true
-        let clamped = min(max(seconds, startTrack), endTrack)
-        playedTrack = clamped
-        let targetTime = CMTime(seconds: clamped, preferredTimescale: CMTimeScale(NSEC_PER_SEC))
-
-        targetPlayer.seek(to: targetTime, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.isSeeking = false
-            }
-        }
-    }
-
-    func pausePreview() {
-        player?.pause()
-        isPlaying = false
-    }
-
-    func stopAndClearPlayer() {
-        player?.pause()
-        if let timeObserverToken, let player {
-            player.removeTimeObserver(timeObserverToken)
-        }
-        timeObserverToken = nil
-
-        if let endObserverToken {
-            NotificationCenter.default.removeObserver(endObserverToken)
-        }
-        endObserverToken = nil
-        player = nil
-        isPlaying = false
-    }
-
-    // Autres
-    func togglePlay() {
-        isPlaying.toggle()
-    }
-
-    func comeBackLater() {}
 
     static func defaultMusics() -> [Music] {
         [

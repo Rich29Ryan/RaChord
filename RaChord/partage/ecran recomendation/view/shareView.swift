@@ -34,6 +34,7 @@ struct shareView: View {
                         .foregroundStyle(.purpleChord)
                         .underline()
                 }
+                
             
             }
         }

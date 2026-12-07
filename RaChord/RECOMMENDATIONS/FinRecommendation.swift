@@ -29,7 +29,6 @@ struct FinRecommendation: View {
                     .multilineTextAlignment(.center)
 
                     NavigationLink {
-                        // Remplacez RecapView() par le nom exact de votre vue bibliothèque / récapitulatif
                         RecapView()
                     } label: {
                         Text("En attendant, tu peux retrouver tes titres préférés dans le Récap !")
@@ -41,11 +40,11 @@ struct FinRecommendation: View {
                             .foregroundStyle(.white)
                             .clipShape(RoundedRectangle(cornerRadius: 14))
                     }
+                    .padding(.top,40)
                 }
             .padding()
         }
         .frame(height: 400)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 }
 
