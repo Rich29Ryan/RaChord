@@ -26,9 +26,14 @@ struct shareView: View {
                 }
                 .padding()
                 
-                Text("Plus tard")
-                    .foregroundStyle(.purpleChord)
-                    .underline()
+                NavigationLink{
+                        LibraryView()
+                } label: {
+                    Text("Plus tard")
+                        .foregroundStyle(.purpleChord)
+                        .underline()
+                }
+                
             
             }
         }

@@ -155,8 +155,8 @@ struct RecommendationsView: View {
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        vm.comeBackLater()
+                    NavigationLink {
+                        LibraryView()
                     } label: {
                         Text("Revenir plus tard")
                             .foregroundStyle(.redChord)
