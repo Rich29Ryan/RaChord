@@ -44,6 +44,12 @@ enum Energy: String, CaseIterable, Codable {
     case veryHigh = "Very High"
 }
 
+enum Curiosity: String, CaseIterable, Codable {
+    case safety = "Valeur sûre"
+    case suprise = "Surprends-moi"
+}
+
+
 @Model
 class Artist {
     var nameArist: String
