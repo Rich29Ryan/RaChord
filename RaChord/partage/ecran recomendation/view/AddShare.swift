@@ -3,6 +3,7 @@ import SwiftUI
 import SwiftData
 
 struct AddShare: View {
+    let onFinish: () -> Void
 
     @Environment(\.modelContext) private var modelContext
 
@@ -82,7 +83,7 @@ struct AddShare: View {
                 }
 
                 NavigationLink {
-                    commentView(manager: manager)
+                    commentView(manager: manager, onFinish: onFinish)
                 } label: {
                     Text("PARTAGER")
                         .foregroundStyle(.white)
@@ -125,7 +126,7 @@ struct AddShare: View {
 
 #Preview {
     NavigationStack {
-        AddShare()
+        AddShare(onFinish: {})
     }
         .modelContainer(
             for: [Music.self, Artist.self, SongComment.self],

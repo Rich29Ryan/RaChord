@@ -4,13 +4,13 @@ import Foundation
 
 struct commentView: View {
     var manager: ManageSongChoose
+    let onFinish: () -> Void
 
     @Environment(\.modelContext) private var modelContext
     @Query private var savedComments: [SongComment]
 
     @State private var selectedSongId: Int?
     @State private var drafts: [Int: String] = [:]
-    @State private var showConfirmation = false
     @State private var showSaveError = false
 
     var body: some View {
@@ -70,13 +70,6 @@ struct commentView: View {
                 .background(.background)
         }
         .navigationTitle("Commentaires")
-        .navigationDestination(isPresented: $showConfirmation) {
-            ContentUnavailableView(
-                "Enregistrement terminé",
-                systemImage: "checkmark.circle",
-                description: Text("Tes commentaires sont disponibles quand tu reviens sur ces morceaux.")
-            )
-        }
         .alert("Enregistrement impossible", isPresented: $showSaveError) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -103,7 +96,7 @@ struct commentView: View {
             }
 
             try saveContext.save()
-            showConfirmation = true
+            onFinish()
         } catch {
             showSaveError = true
         }
@@ -112,7 +105,7 @@ struct commentView: View {
 
 #Preview {
     NavigationStack {
-        commentView(manager: ManageSongChoose())
+        commentView(manager: ManageSongChoose(), onFinish: {})
     }
     .modelContainer(for: SongComment.self, inMemory: true)
 }
