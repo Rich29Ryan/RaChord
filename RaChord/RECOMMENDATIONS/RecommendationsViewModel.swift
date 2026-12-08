@@ -112,7 +112,7 @@ final class RecommendationsViewModel {
         isFinished = false
         currentMusic = first
         sentText = ""
-        loadPreviewForCurrentMusic(autoPlay: false)
+        loadPreviewForCurrentMusic()
     }
     
     func advanceMusic() {

@@ -16,7 +16,7 @@ struct RecommendationsView: View {
     // SWIPE
     @State private var vm: RecommendationsViewModel
     @State private var dragOffset: CGFloat = 0
-    @State private var isDraggingSlider = false
+    @State private var audioVM = AudioPreviewModel()
     @State private var isAppearing = false
     
     init(viewModel: RecommendationsViewModel? = nil) {
@@ -90,31 +90,19 @@ struct RecommendationsView: View {
                         .scaleEffect(isAppearing ? 1 : 0.92)
                         .offset(y: isAppearing ? 0 : 24)
                     
-                    // Slider de lecture
-                    HStack(spacing: 4) {
-                        Slider(
-                            value: $vm.playedTrack,
-                            in: vm.startTrack...max(vm.endTrack, vm.startTrack + 0.1),
-                            onEditingChanged: { editing in
-                                isDraggingSlider = editing
-                                if !editing {
-                                    vm.seekPreview(to: vm.playedTrack)
-                                }
-                            }
-                        )
-                        .tint(.purpleChord)
-                        .disabled(vm.currentMusic.previewUrl == nil)
-                        
-                        Text(vm.formatTime(vm.playedTrack))
-                            .monospacedDigit()
-                        Text("/")
-                        Text(vm.formatTime(vm.endTrack))
-                            .monospacedDigit()
-                    }
-                    .padding(.horizontal, 35)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    
+                    AudioPreview(audioVM: audioVM)
+                        .padding(.horizontal, 35)
+                        .disabled(audioVM.currentSong?.previewUrl == nil)
+                        .task(id: vm.currentMusic.id) {
+                            let music = vm.currentMusic
+                            audioVM.load(song: music.toITunesSong(
+                                previewUrl: music.previewUrl.flatMap { URL(string: $0) }
+                            ))
+                        }
+                        .onDisappear {
+                            audioVM.stopAndClear()
+                        }
+
                     // Commentaire
                     VStack(alignment: .leading, spacing: 6) {
                         Text(vm.people)
@@ -218,11 +206,8 @@ struct RecommendationsView: View {
             Swipecard(
                 music: vm.currentMusic,
                 artistName: vm.primaryArtistName,
-                isPlaying: vm.isPlaying,
+                audioVM: audioVM,
                 isFavorite: vm.isMusicFavorite(vm.currentMusic, in: libraries),
-                onTogglePlay: {
-                    vm.togglePreviewPlayback()
-                },
                 onToggleFavorite: {
                     var mutableLibraries = libraries
                     vm.toggleFavorite(vm.currentMusic, in: &mutableLibraries, context: modelContext)
