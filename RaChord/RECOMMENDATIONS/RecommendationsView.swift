@@ -46,7 +46,6 @@ struct RecommendationsView: View {
     var body: some View {
         @Bindable var bindableVM = vm
 
-        NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -212,8 +211,8 @@ struct RecommendationsView: View {
             }
             // fin toolbar
             
-        }
-    }
+        
+    } // body
 
     private var swipeCardContainer: some View {
         ZStack {
@@ -297,7 +296,9 @@ struct RecommendationsView: View {
 }
 
 #Preview {
-    RecommendationsView()
-        .environment(RecommendationsViewModel())
-        .modelContainer(for: [LibraryModel.self], inMemory: true)
+    NavigationStack {
+        RecommendationsView()
+            .environment(RecommendationsViewModel())
+            .modelContainer(for: [LibraryModel.self], inMemory: true)
+    }
 }
