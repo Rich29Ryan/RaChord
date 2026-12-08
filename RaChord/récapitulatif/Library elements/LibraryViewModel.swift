@@ -9,7 +9,7 @@ import Foundation
 import SwiftUI
 import SwiftData
 
-   // @query LibraryModel
+// @query LibraryModel
 
 @Observable
 class LibraryViewModel { //sert à récuperer les infos qui vont s'afficher dans le tableau récap
@@ -17,6 +17,7 @@ class LibraryViewModel { //sert à récuperer les infos qui vont s'afficher dans
         let id = UUID()
         let libraryInfo : LibraryModel
         let songDetails : ITunesSong
+        // on appelle les var présentes dans musicLibrary pour pouvoir les réutiliser dans LibraryView
     }
     
     var displayItems : [DisplayedLibraryItem] = [] //correspond aux chansons qui ont été envoyées reçues et favorites
@@ -34,7 +35,7 @@ class LibraryViewModel { //sert à récuperer les infos qui vont s'afficher dans
         return Dictionary(grouping: filteredItems) {
             morceau in // propriété calculée;
             return String(morceau.libraryInfo.addedDate)
-        //pour chaque chanson filtrée ajoutée à la même date, afficher celle-ci à l'aide d'un string
+            //pour chaque chanson filtrée ajoutée à la même date, afficher celle-ci à l'aide d'un string
         }
     }
     //filtre pour picker
