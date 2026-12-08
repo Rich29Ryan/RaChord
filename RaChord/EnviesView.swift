@@ -211,11 +211,13 @@ struct EnviesView: View {
             Slider(value: $vm.humeur, in: 0...3, step: 1)
                 .tint(.purpleChord)
             HStack {
-                Image(.happy).resizable().frame(width: 20, height: 20)
+                Image(.coolChord).resizable().frame(width: 20, height: 20)
                 Spacer()
-                Image(.sad).resizable().frame(width: 20, height: 20)
+                Image(.happyChord).resizable().frame(width: 20, height: 20)
                 Spacer()
-                Image(.angry).resizable().frame(width: 20, height: 20)
+                                Image(.seriousChord).resizable().frame(width: 20, height: 20)
+                Spacer()
+                Image(.sadChord).resizable().frame(width: 20, height: 20)
             }
         }
     }
@@ -225,11 +227,12 @@ struct EnviesView: View {
             Slider(value: $vm.moment, in: 0...2, step: 1)
                 .tint(.purpleChord)
             HStack {
-                Image(systemName: "sunrise.fill")
+                Image(.sunsetChord).resizable().frame(width: 25, height: 25)
                 Spacer()
-                Image(systemName: "sun.max.fill")
+                Image(.sunChord).resizable().frame(width: 20, height: 20)
                 Spacer()
-                Image(systemName: "moon.stars.fill")
+                Image(.nightChord).resizable().frame(width: 20, height: 20)
+                
             }
             .font(.title2)
         }
@@ -265,7 +268,10 @@ struct EnviesView: View {
 #Preview {
     NavigationStack {
         EnviesView()
-            .modelContainer(for: [LibraryModel.self], inMemory: true)
-            .environment(RecommendationsViewModel())
     }
+    .environment(AppSession())
+    .environment(RecommendationsViewModel())
+    .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
 }
+
+

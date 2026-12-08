@@ -9,48 +9,38 @@ import SwiftUI
 import SwiftData
 
 struct ContentView: View {
-    @AppStorage("lastDailyShareShownAt") private var lastShareShownAt = 0.0
-    @State private var showsDailyShare = false
+    @Environment(AppSession.self) private var session
 
     var body: some View {
-        Group {
-            if showsDailyShare {
-                shareView {
-                    showsDailyShare = false
-                }
-                .onAppear {
-                    lastShareShownAt = Date().timeIntervalSince1970
-                }
-            } else {
-                LibraryView()
-                    .safeAreaInset(edge: .bottom) {
-                        Button {
-                            lastShareShownAt = 0
-                            showDailyShareIfNeeded()
-                        } label: {
-                            Image(systemName: "arrow.counterclockwise")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .frame(width: 44, height: 44)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Réinitialiser le partage quotidien")
-                    }
+        @Bindable var bindableSession = session
 
+        TabBar()
+            .safeAreaInset(edge: .top, alignment: .trailing) {
+                resetShareButton
             }
-        }
-        .onAppear(perform: showDailyShareIfNeeded)
+            .fullScreenCover(isPresented: $bindableSession.showsDailyShare) {
+                ShareView()
+                    .onAppear(perform: session.markDailyShareAsShown)
+            }
+            .onAppear(perform: session.evaluateDailyShare)
     }
 
-    private func showDailyShareIfNeeded() {
-        let lastShown = Date(timeIntervalSince1970: lastShareShownAt)
-        if lastShareShownAt == 0 || !Calendar.current.isDateInToday(lastShown) {
-            showsDailyShare = true
+    private var resetShareButton: some View {
+        Button(action: session.resetDailyShare) {
+            Image(systemName: "arrow.counterclockwise")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(width: 44, height: 44)
         }
+        .buttonStyle(.plain)
+        .padding(.trailing, 8)
+        .accessibilityLabel("Réinitialiser le partage quotidien")
     }
 }
 
 #Preview {
     ContentView()
-        .modelContainer(for: [Music.self, Artist.self, SongComment.self], inMemory: true)
+        .environment(AppSession())
+        .environment(RecommendationsViewModel())
+        .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
 }

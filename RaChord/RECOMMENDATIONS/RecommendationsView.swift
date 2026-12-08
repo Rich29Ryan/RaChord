@@ -10,55 +10,51 @@ import SwiftData
 
 struct RecommendationsView: View {
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.dismiss) private var dismiss
+    @Environment(AppSession.self) private var session
     @Query private var libraries: [LibraryModel]
-    
-    // SWIPE
+
     @State private var vm: RecommendationsViewModel
     @State private var dragOffset: CGFloat = 0
     @State private var isDraggingSlider = false
     @State private var isAppearing = false
-    
+
     init(viewModel: RecommendationsViewModel? = nil) {
         _vm = State(initialValue: viewModel ?? RecommendationsViewModel())
     }
-    
+
     private let swipeThreshold: CGFloat = 100
-    
+
     private var deleteProgress: Double {
         guard dragOffset < 0 else { return 0 }
         return min(Double(-dragOffset / swipeThreshold), 1.0)
     }
-    
+
     private var nextProgress: Double {
         guard dragOffset > 0 else { return 0 }
         return min(Double(dragOffset / swipeThreshold), 1.0)
     }
-    
-    // Barre de préférences
+
     private var currentMoodLabel: String {
         vm.currentMusic.mood.first.map(\.rawValue) ?? "Humeur"
     }
-    
+
     private var currentMomentLabel: String {
         vm.currentMusic.moment.first.map(\.rawValue) ?? "Moment"
     }
-    
+
     private var currentGenreLabel: String {
         vm.currentMusic.genre.first.map(\.rawValue) ?? "Genre"
     }
-    
+
     private var currentEnergyLabel: String {
         vm.currentMusic.energie.first.map(\.rawValue) ?? "Énergie"
     }
-    
-    // BODY
+
     var body: some View {
         @Bindable var vm = vm
-        
+
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                // Barre de préférences
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         CapsuleGenre(title: currentMoodLabel)
@@ -69,13 +65,11 @@ struct RecommendationsView: View {
                 }
                 .padding(.top, 30)
                 .padding(.horizontal, 20)
-                
-                // Phrase de partage de la sélection
+
                 Text("\(vm.people) te partage sa sélection du jour")
                     .padding(.horizontal, 20)
                     .padding(.bottom, 10)
-                
-                // Écran swipe
+
                 if vm.isFinished {
                     FinRecommendation(people: vm.people) {
                         dragOffset = 0
@@ -84,13 +78,11 @@ struct RecommendationsView: View {
                     .padding(.horizontal)
                     .transition(.scale.combined(with: .opacity))
                 } else {
-                    // 1. Pochette bord à bord
                     swipeCardContainer
                         .opacity(isAppearing ? 1 : 0)
                         .scaleEffect(isAppearing ? 1 : 0.92)
                         .offset(y: isAppearing ? 0 : 24)
-                    
-                    // 2. Slider de lecture
+
                     HStack(spacing: 4) {
                         Slider(
                             value: $vm.playedTrack,
@@ -104,7 +96,7 @@ struct RecommendationsView: View {
                         )
                         .tint(.purpleChord)
                         .disabled(vm.currentMusic.previewUrl == nil)
-                        
+
                         Text(vm.formatTime(vm.playedTrack))
                             .monospacedDigit()
                         Text("/")
@@ -114,22 +106,20 @@ struct RecommendationsView: View {
                     .padding(.horizontal, 20)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    
-                    // 3. Carte Commentaire (design du fichier importé + conservation des messages)
+
                     VStack(alignment: .leading, spacing: 8) {
                         Text(vm.people)
                             .bold()
                             .foregroundStyle(.purpleChord)
-                        
+
                         Text(vm.currentComment)
                             .italic()
-                        
+
                         ButtonComment(isSelected: vm.isCommentSelected) {
                             vm.writeComment()
                         }
                         .frame(maxWidth: .infinity, alignment: .topTrailing)
-                        
-                        // Champ écrire un commentaire
+
                         if vm.isCommentSelected {
                             HStack(spacing: 8) {
                                 TextField("Écrire un commentaire...", text: $vm.newCommentDraft, axis: .vertical)
@@ -138,7 +128,7 @@ struct RecommendationsView: View {
                                     .onSubmit {
                                         vm.sendComment()
                                     }
-                                
+
                                 Button {
                                     vm.sendComment()
                                 } label: {
@@ -159,8 +149,7 @@ struct RecommendationsView: View {
                             }
                             .padding(.vertical, 6)
                         }
-                        
-                        // Réponses envoyées (sans écraser le commentaire d'origine)
+
                         if !vm.currentUserComments.isEmpty {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack(spacing: 6) {
@@ -171,7 +160,7 @@ struct RecommendationsView: View {
                                         .font(.footnote.weight(.semibold))
                                         .foregroundStyle(.secondary)
                                 }
-                                
+
                                 ForEach(vm.currentUserComments, id: \.self) { comment in
                                     Text(comment)
                                         .font(.subheadline)
@@ -213,36 +202,43 @@ struct RecommendationsView: View {
             ToolbarItem(placement: .principal) {
                 Text("Pour toi")
                     .font(.custom("Outfit-Bold", size: 38))
-                    .foregroundStyle(Color(.redChord))
+                    .foregroundStyle(.redChord)
             }
-            
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    session.showsDailyShare = false
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityLabel("Terminer et aller à la bibliothèque")
+            }
         }
     }
-    
-    // MARK: - Gestes
+
     private var swipeCardContainer: some View {
         ZStack {
-            // Swipe vers la gauche
             if dragOffset < 0 {
                 Rectangle()
-.fill(Color.redChord.opacity(0.25 + (0.65 * deleteProgress)))
-.overlay(alignment: .trailing) {
-VStack(spacing: 6) {
-Image(systemName: "trash.fill")
-.font(.system(size: 32, weight: .bold))
-Text("Supprimer")
-.font(.headline)
-.multilineTextAlignment(.center)
-}
-.foregroundStyle(.white)
-.scaleEffect(0.85 + (0.25 * deleteProgress))
-.padding(.trailing, 24)
-}
-}
-// Swipe vers la droite
-if dragOffset > 0 {
-Rectangle()
-.fill(Color.purpleChord.opacity(0.25 + (0.65 * nextProgress)))
+                    .fill(Color.redChord.opacity(0.25 + (0.65 * deleteProgress)))
+                    .overlay(alignment: .trailing) {
+                        VStack(spacing: 6) {
+                            Image(systemName: "trash.fill")
+                                .font(.system(size: 32, weight: .bold))
+                            Text("Supprimer")
+                                .font(.headline)
+                                .multilineTextAlignment(.center)
+                        }
+                        .foregroundStyle(.white)
+                        .scaleEffect(0.85 + (0.25 * deleteProgress))
+                        .padding(.trailing, 24)
+                    }
+            }
+
+            if dragOffset > 0 {
+                Rectangle()
+                    .fill(Color.purpleChord.opacity(0.25 + (0.65 * nextProgress)))
 .overlay(alignment: .leading) {
 VStack(spacing: 6) {
 Image(systemName: "chevron.right")
@@ -299,10 +295,11 @@ dragOffset = 0
 )
 }
 }
-// MARK: - Preview
 #Preview {
 NavigationStack {
 RecommendationsView()
+.environment(AppSession())
+.environment(RecommendationsViewModel())
+.modelContainer(for: [LibraryModel.self], inMemory: true)
 }
 }
-
