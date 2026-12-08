@@ -248,5 +248,7 @@ struct RecommendationsView: View {
 #Preview {
     NavigationStack {
         RecommendationsView()
+            .environment(RecommendationsViewModel())
+            .modelContainer(for: [LibraryModel.self], inMemory: true)
     }
 }
