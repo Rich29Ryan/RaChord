@@ -186,7 +186,7 @@ struct EnviesView: View {
         }
         .background(Color(.systemGroupedBackground))
         .navigationDestination(isPresented: $vm.navigateToRecommendations) {
-            RecommendationsView()
+            RecommendationsView(viewModel: recommendationsVM)
         }
         .onChange(of: vm.navigateToRecommendations) { oldValue, newValue in
             if oldValue == true && newValue == false {
