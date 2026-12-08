@@ -47,6 +47,7 @@ final class RecommendationsViewModel {
     // MARK: - Variables UI et Audio
     var isCommentSelected = false
     var newCommentDraft = ""
+    var sentText = ""
     var userComments: [PersistentIdentifier: [String]] = [:]
     var isPlaying = false
     
