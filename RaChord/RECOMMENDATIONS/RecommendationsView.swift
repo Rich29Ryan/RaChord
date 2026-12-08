@@ -1,8 +1,8 @@
 //
-//  RecommendationsView.swift
-//  RaChord
+// RecommendationsView.swift
+// RaChord
 //
-//  Created by apprenant05 on 30/11/2026.
+// Created by apprenant05 on 30/11/2026.
 //
 
 import SwiftUI
@@ -16,7 +16,7 @@ struct RecommendationsView: View {
     // SWIPE
     @State private var vm: RecommendationsViewModel
     @State private var dragOffset: CGFloat = 0
-    @State private var audioVM = AudioPreviewModel()
+    @State private var isDraggingSlider = false
     @State private var isAppearing = false
     
     init(viewModel: RecommendationsViewModel? = nil) {
@@ -75,7 +75,7 @@ struct RecommendationsView: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 10)
                 
-                // Ecran swipe
+                // Écran swipe
                 if vm.isFinished {
                     FinRecommendation(people: vm.people) {
                         dragOffset = 0
@@ -84,33 +84,68 @@ struct RecommendationsView: View {
                     .padding(.horizontal)
                     .transition(.scale.combined(with: .opacity))
                 } else {
+                    // 1. Pochette bord à bord (sans padding horizontal)
                     swipeCardContainer
                         .opacity(isAppearing ? 1 : 0)
                         .scaleEffect(isAppearing ? 1 : 0.92)
                         .offset(y: isAppearing ? 0 : 24)
                     
-                    AudioPreview(audioVM: audioVM)
-                        .padding(.horizontal, 20)
-                        .disabled(audioVM.currentSong?.previewUrl == nil)
-                        .task(id: vm.currentMusic.id) {
-                            let music = vm.currentMusic
-                            audioVM.load(song: music.toITunesSong(
-                                previewUrl: music.previewUrl.flatMap { URL(string: $0) }
-                            ))
-                        }
-                        .onDisappear {
-                            audioVM.stopAndClear()
-                        }
+                    // 2. Slider de lecture
+                    HStack(spacing: 4) {
+                        Slider(
+                            value: $vm.playedTrack,
+                            in: vm.startTrack...max(vm.endTrack, vm.startTrack + 0.1),
+                            onEditingChanged: { editing in
+                                isDraggingSlider = editing
+                                if !editing {
+                                    vm.seekPreview(to: vm.playedTrack)
+                                }
+                            }
+                        )
+                        .tint(.purpleChord)
+                        .disabled(vm.currentMusic.previewUrl == nil)
+                        
+                        Text(vm.formatTime(vm.playedTrack))
+                            .monospacedDigit()
+                        Text("/")
+                        Text(vm.formatTime(vm.endTrack))
+                            .monospacedDigit()
+                    }
+                    .padding(.horizontal, 24)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                     
-                    // Commentaire
-                    VStack (alignment: .leading){
-                        Text("\(vm.people)")
-                            .bold()
-                            .foregroundStyle(.purpleChord)
-                        Text (vm.commentText)
-                            .italic()
-                        ButtonComment(isSelected: vm.isCommentSelected) {
-                            vm.writeComment()
+                    // 3. Commentaires (initial + ajoutés) et zone d'écriture élargie
+                    VStack(alignment: .leading, spacing: 10) {
+                        // Commentaire original (toujours affiché)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(vm.people)
+                                .bold()
+                                .foregroundStyle(.purpleChord)
+                            
+                            Text(vm.currentComment)
+                                .italic()
+                        }
+                        
+                        // Commentaires ajoutés par l'utilisateur
+                        ForEach(vm.currentUserComments, id: \.self) { comment in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Toi")
+                                    .font(.caption)
+                                    .bold()
+                                    .foregroundStyle(.purpleChord)
+                                
+                                Text(comment)
+                            }
+                            .padding(.top, 2)
+                        }
+                        
+                        // Bouton pour ouvrir/fermer la zone de saisie
+                        HStack {
+                            Spacer()
+                            ButtonComment(isSelected: vm.isCommentSelected) {
+                                vm.writeComment()
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .topTrailing)
                         
@@ -243,49 +278,51 @@ struct RecommendationsView: View {
             Swipecard(
                 music: vm.currentMusic,
                 artistName: vm.primaryArtistName,
-                audioVM: audioVM,
+                isPlaying: vm.isPlaying,
                 isFavorite: vm.isMusicFavorite(vm.currentMusic, in: libraries),
-                onToggleFavorite: {
-                    var mutableLibraries = libraries
-                    vm.toggleFavorite(vm.currentMusic, in: &mutableLibraries, context: modelContext)
-                }
-            )
-            .id(vm.currentMusic.id)
-            .transition(.asymmetric(
-                insertion: .scale(scale: 0.94).combined(with: .opacity),
-                removal: .opacity
-            ))
-            .offset(x: dragOffset)
-        }
-        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: vm.currentMusic.id)
-        .frame(maxWidth: .infinity)
-        .frame(height: 400)
-        .clipped()
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 20)
-                .onChanged { value in
-                    dragOffset = value.translation.width
-                }
-                .onEnded { value in
-                    if value.translation.width < -swipeThreshold {
-                        dragOffset = 0
-                        vm.removeCurrentMusic()
-                    } else if value.translation.width > swipeThreshold {
-                        dragOffset = 0
-                        vm.advanceMusic()
-                    } else {
-                        dragOffset = 0
-                    }
-                }
-        )
-    }
+                onTogglePlay: {
+vm.togglePreviewPlayback()
+},
+onToggleFavorite: {
+var mutableLibraries = libraries
+vm.toggleFavorite(vm.currentMusic, in: &mutableLibraries, context: modelContext)
+}
+)
+.id(vm.currentMusic.id)
+.transition(.asymmetric(
+insertion: .scale(scale: 0.94).combined(with: .opacity),
+removal: .opacity
+))
+.offset(x: dragOffset)
+}
+.animation(.spring(response: 0.35, dampingFraction: 0.8), value: vm.currentMusic.id)
+.frame(maxWidth: .infinity)
+.frame(height: 400)
+.clipped()
+.gesture(
+DragGesture()
+.onChanged { value in
+dragOffset = value.translation.width
+}
+.onEnded { value in
+if value.translation.width < -swipeThreshold {
+dragOffset = 0
+vm.removeCurrentMusic()
+} else if value.translation.width > swipeThreshold {
+dragOffset = 0
+vm.advanceMusic()
+} else {
+dragOffset = 0
+}
+}
+)
+}
 }
 
 // MARK: - Preview
 #Preview {
-    NavigationStack {
-        RecommendationsView()
-            .environment(RecommendationsViewModel())
-            .modelContainer(for: [LibraryModel.self], inMemory: true)
-    }
+NavigationStack {
+RecommendationsView()
 }
+}
+

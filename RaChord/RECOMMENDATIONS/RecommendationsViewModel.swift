@@ -1,8 +1,8 @@
 //
-//  RecommendationsViewModel.swift
-//  RaChord
+// RecommendationsViewModel.swift
+// RaChord
 //
-//  Created by apprenant05 on 30/11/2026.
+// Created by apprenant05 on 30/11/2026.
 //
 
 import Foundation
@@ -47,8 +47,12 @@ final class RecommendationsViewModel {
     // MARK: - Variables UI et Audio
     var isCommentSelected = false
     var newCommentDraft = ""
-    var sentText = ""
+    var userComments: [PersistentIdentifier: [String]] = [:]
     var isPlaying = false
+    
+    var currentUserComments: [String] {
+        userComments[currentMusic.id] ?? []
+    }
     
     var playedTrack: Double = 0
     var startTrack: Double = 0
@@ -111,7 +115,6 @@ final class RecommendationsViewModel {
         currentIndex = 0
         isFinished = false
         currentMusic = first
-        sentText = ""
         loadPreviewForCurrentMusic()
     }
     
@@ -127,7 +130,6 @@ final class RecommendationsViewModel {
     }
     
     private func moveToNextAvailableMusic(from startIndex: Int) {
-        sentText = ""
         var idx = max(0, startIndex)
         while idx < receivedSelections.count {
             let candidate = receivedSelections[idx]
@@ -153,7 +155,7 @@ final class RecommendationsViewModel {
     func sendComment() {
         let trimmed = newCommentDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        sentText = trimmed
+        userComments[currentMusic.id, default: []].append(trimmed)
         newCommentDraft = ""
         isCommentSelected = false
     }
@@ -234,7 +236,6 @@ final class RecommendationsViewModel {
             return
         }
         
-        // ⬇️ Lignes 236-237 corrigées ici
         Task.detached(priority: .userInitiated) {
             try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
             try? AVAudioSession.sharedInstance().setActive(true)
@@ -252,7 +253,7 @@ final class RecommendationsViewModel {
             isPlaying = true
         }
     }
-
+    
     func seekPreview(to seconds: Double) {
         guard let targetPlayer = player else { return }
         isSeeking = true
@@ -315,21 +316,20 @@ final class RecommendationsViewModel {
                 image: ""
             ),
             Music(
-                titre: "Levitating",
-                artist: [Artist(nameArist: "Dua Lipa", photoArtist: "")],
-                album: "Future Nostalgia",
-                genre: [.pop],
-                mood: [],
-                moment: [],
-                energie: [],
-                image: ""
-            )
-        ]
-    }
+titre: "Levitating",
+artist: [Artist(nameArist: "Dua Lipa", photoArtist: "")],
+album: "Future Nostalgia",
+genre: [.pop],
+mood: [],
+moment: [],
+energie: [],
+image: ""
+)
+]
 }
-
+}
 private extension Array {
-    subscript(safe index: Int) -> Element? {
-        indices.contains(index) ? self[index] : nil
-    }
+subscript(safe index: Int) -> Element? {
+indices.contains(index) ? self[index] : nil
+}
 }

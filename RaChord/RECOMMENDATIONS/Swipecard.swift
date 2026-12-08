@@ -10,8 +10,9 @@ import SwiftUI
 struct Swipecard: View {
     let music: Music
     let artistName: String
-    let audioVM: AudioPreviewModel
+    let isPlaying: Bool
     let isFavorite: Bool
+    let onTogglePlay: () -> Void
     let onToggleFavorite: () -> Void
 
     var body: some View {
@@ -45,12 +46,13 @@ struct Swipecard: View {
                 endPoint: .bottom
             )
 
-            AudioPreviewPlayButton(
-                music: music,
-                audioVM: audioVM,
-                size: 110,
-                tint: .purpleChord
-            )
+            Button {
+                onTogglePlay()
+            } label: {
+                Image(systemName: isPlaying ? "pause.circle.fill" : "play.circle.fill")
+                    .foregroundStyle(.purpleChord)
+                    .font(.system(size: 110))
+            }
 
             VStack {
                 Spacer()
