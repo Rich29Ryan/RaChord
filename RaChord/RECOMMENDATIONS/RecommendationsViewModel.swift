@@ -1,8 +1,8 @@
 //
-//  RecommendationsViewModel.swift
-//  RaChord
+// RecommendationsViewModel.swift
+// RaChord
 //
-//  Created by apprenant05 on 30/11/2026.
+// Created by apprenant05 on 30/11/2026.
 //
 
 import Foundation
@@ -10,40 +10,31 @@ import Observation
 import SwiftData
 import AVFoundation
 
-enum SwipeAction {
-    case delete
-    case next
-    case none
-}
-
 @Observable
 @MainActor
 final class RecommendationsViewModel {
-
-    // MARK: - Données personnalisées
-
+    // MARK: - État de sélection et navigation
+    private var player: AVPlayer?
+    private var timeObserverToken: Any?
+    private var endObserverToken: Any?
+    private var isSeeking = false
+    
+    var currentIndex = 0
+    var isFinished = false
+    
     var currentMusic: Music
     var selectedMusic1: Music
     var selectedMusic2: Music
     var selectedMusic3: Music
     var receivedSelections: [Music]
-
-    var currentIndex = 0
-    var isFinished = false
     var deletedMusicIDs: Set<PersistentIdentifier> = []
+    
     private var hasCustomRecommendations = false
-
-    private var trackIDsByMusicID: [PersistentIdentifier: Int] = [:]
-    private var previewURLsByMusicID: [PersistentIdentifier: URL] = [:]
-
-    var currentTrackId: Int? {
-        trackIDsByMusicID[currentMusic.id]
-    }
-
+    
     var primaryArtistName: String {
         currentMusic.artist.first?.nameArist ?? ""
     }
-
+    
     var currentComment: String {
         switch currentIndex {
         case 0: return comJeanne1
@@ -52,37 +43,35 @@ final class RecommendationsViewModel {
         default: return commentText
         }
     }
-
-    // MARK: - Variables à ne pas modifier
-
+    
+    // MARK: - Variables UI et Audio
+    var isCommentSelected = false
+    var newCommentDraft = ""
+    var sentText = ""
+    var userComments: [PersistentIdentifier: [String]] = [:]
+    var isPlaying = false
+    
+    var currentUserComments: [String] {
+        userComments[currentMusic.id] ?? []
+    }
+    
+    var playedTrack: Double = 0
+    var startTrack: Double = 0
+    var endTrack: Double = 0.1
+    
+    // MARK: - Variables personnalisées
     var people = "Jeanne"
     var commentText = "Ma découverte de la semaine!!!"
     var comJeanne1 = "Ma découverte de la semaine!!!"
     var comJeanne2 = "Super morceau 🎶"
     var comJeanne3 = "Ca donne des good vibes 😃"
-
-    var isCommentSelected = false
-    var newCommentDraft = ""
-    var sentText = ""
-
-    var isPlaying = false
-    var isSeeking = false
-
-    // en secondes
-    var playedTrack: Double = 0
-    var startTrack: Double = 0
-    var endTrack: Double = 30
-
-    @ObservationIgnored private var player: AVPlayer?
-    @ObservationIgnored private var timeObserverToken: Any?
-    @ObservationIgnored private var endObserverToken: Any?
-
+    
     init(currentMusic: Music? = nil) {
         let defaults = Self.defaultMusics()
         let first = currentMusic ?? defaults[0]
         let second = defaults[1]
         let third = defaults[2]
-
+        
         self.currentMusic = first
         self.selectedMusic1 = first
         self.selectedMusic2 = second
@@ -90,113 +79,172 @@ final class RecommendationsViewModel {
         self.receivedSelections = [first, second, third]
         loadPreviewForCurrentMusic()
     }
-
+    
     // MARK: - Invariants
-
     func formatTime(_ seconds: Double) -> String {
         let totalSeconds = max(0, Int(seconds.rounded()))
         let minutes = totalSeconds / 60
         let remainingSeconds = totalSeconds % 60
         return String(format: "%d:%02d", minutes, remainingSeconds)
     }
-
-    // MARK: - Audio (lié à currentMusic + iTunes)
-
-    func trackId(for music: Music) -> Int? {
-        trackIDsByMusicID[music.id]
+    
+    // MARK: - Fonctions
+    func applyDefaultRecommendationsIfNeeded() {
+        guard !hasCustomRecommendations else { return }
+        applyRecommendations(Self.defaultMusics(), markAsCustom: false)
     }
-
-    func registerITunesMetadata(for music: Music, trackId: Int?, previewUrl: URL?) {
-        if let trackId {
-            trackIDsByMusicID[music.id] = trackId
+    
+    func applyRecommendations(_ musics: [Music], peopleName: String? = nil, markAsCustom: Bool = true) {
+        guard let fallback = musics.first else { return }
+        if markAsCustom {
+            hasCustomRecommendations = true
         }
-        if let previewUrl {
-            previewURLsByMusicID[music.id] = previewUrl
+        if let peopleName, !peopleName.isEmpty {
+            people = peopleName
         }
+        
+        let first = musics[safe: 0] ?? fallback
+        let second = musics[safe: 1] ?? fallback
+        let third = musics[safe: 2] ?? fallback
+        
+        selectedMusic1 = first
+        selectedMusic2 = second
+        selectedMusic3 = third
+        receivedSelections = [first, second, third]
+        deletedMusicIDs.removeAll()
+        
+        currentIndex = 0
+        isFinished = false
+        currentMusic = first
+        loadPreviewForCurrentMusic()
     }
-
-    func loadPreviewForCurrentMusic(autoPlay: Bool = false) {
-        clearPlayerObservers()
-        player?.pause()
-        player = nil
+    
+    func advanceMusic() {
+        moveToNextAvailableMusic(from: currentIndex + 1)
+    }
+    
+    func removeCurrentMusic() {
+        if receivedSelections.indices.contains(currentIndex) {
+            deletedMusicIDs.insert(receivedSelections[currentIndex].id)
+        }
+        moveToNextAvailableMusic(from: currentIndex + 1)
+    }
+    
+    private func moveToNextAvailableMusic(from startIndex: Int) {
+        var idx = max(0, startIndex)
+        while idx < receivedSelections.count {
+            let candidate = receivedSelections[idx]
+            if !deletedMusicIDs.contains(candidate.id) {
+                currentIndex = idx
+                currentMusic = candidate
+                loadPreviewForCurrentMusic()
+                return
+            }
+            idx += 1
+        }
+        stopAndClearPlayer()
+        currentIndex = receivedSelections.count
+        isFinished = true
+    }
+    
+    // Commentaire
+    func writeComment() {
+        newCommentDraft = ""
+        isCommentSelected.toggle()
+    }
+    
+    func sendComment() {
+        let trimmed = newCommentDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        userComments[currentMusic.id, default: []].append(trimmed)
+        newCommentDraft = ""
+        isCommentSelected = false
+    }
+    
+    // Favoris
+    func isMusicFavorite(_ track: Music, in libraries: [LibraryModel]) -> Bool {
+        libraries.containsFavoriteMusic(track)
+    }
+    
+    func favoriteTracks(from libraries: [LibraryModel]) -> [Music] {
+        libraries.favoriteEntries.flatMap(\.music)
+    }
+    
+    func toggleFavorite(
+        _ track: Music? = nil,
+        in libraries: inout [LibraryModel],
+        context: ModelContext
+    ) {
+        let target = track ?? currentMusic
+        libraries.toggleFavorite(target, context: context)
+        try? context.save()
+    }
+    
+    // Play (extrait 30s)
+    func loadPreviewForCurrentMusic() {
+        stopAndClearPlayer()
         playedTrack = startTrack
         endTrack = 30
-
-        guard let url = previewURLsByMusicID[currentMusic.id] else {
-            isPlaying = false
+        isPlaying = false
+        
+        guard let previewString = currentMusic.previewUrl,
+              let url = URL(string: previewString) else {
+            endTrack = 0.1
             return
         }
-
-        configurePlayer(with: url, autoPlay: autoPlay)
-    }
-
-    private func configurePlayer(with url: URL, autoPlay: Bool = false) {
-        clearPlayerObservers()
-
-        let item = AVPlayerItem(url: url)
-        let newPlayer = AVPlayer(playerItem: item)
-        player = newPlayer
-
-        let interval = CMTime(seconds: 0.25, preferredTimescale: CMTimeScale(NSEC_PER_SEC))
-        timeObserverToken = newPlayer.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
-            let currentSeconds = CMTimeGetSeconds(time)
-            MainActor.assumeIsolated {
-                guard let self, !self.isSeeking else { return }
-                if currentSeconds.isFinite && currentSeconds >= 0 {
-                    self.playedTrack = min(currentSeconds, self.endTrack)
-                }
-                if let duration = newPlayer.currentItem?.duration.seconds, duration.isFinite && duration > 0 {
-                    self.endTrack = duration
+        
+        let playerItem = AVPlayerItem(url: url)
+        let newPlayer = AVPlayer(playerItem: playerItem)
+        self.player = newPlayer
+        
+        Task { @MainActor in
+            if let duration = try? await playerItem.asset.load(.duration) {
+                let seconds = CMTimeGetSeconds(duration)
+                if seconds.isFinite && seconds > 0 {
+                    self.endTrack = seconds
                 }
             }
         }
-
+        
+        let interval = CMTime(seconds: 0.1, preferredTimescale: CMTimeScale(NSEC_PER_SEC))
+        timeObserverToken = newPlayer.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
+            let currentSeconds = CMTimeGetSeconds(time)
+            guard currentSeconds.isFinite && currentSeconds >= 0 else { return }
+            Task { @MainActor [weak self] in
+                guard let self, !self.isSeeking else { return }
+                self.playedTrack = min(currentSeconds, self.endTrack)
+            }
+        }
+        
         endObserverToken = NotificationCenter.default.addObserver(
             forName: AVPlayerItem.didPlayToEndTimeNotification,
-            object: item,
+            object: playerItem,
             queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated {
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.isPlaying = false
                 self.playedTrack = self.startTrack
                 self.player?.seek(to: .zero)
             }
         }
-
-        if autoPlay {
-            newPlayer.play()
-            isPlaying = true
-        } else {
-            isPlaying = false
-        }
     }
-
-    private func clearPlayerObservers() {
-        if let token = timeObserverToken, let activePlayer = player {
-            activePlayer.removeTimeObserver(token)
-            timeObserverToken = nil
-        }
-        if let token = endObserverToken {
-            NotificationCenter.default.removeObserver(token)
-            endObserverToken = nil
-        }
-    }
-
-    func seekPreview(to seconds: Double) {
-        let clamped = max(startTrack, min(seconds, endTrack))
-        playedTrack = clamped
-        let targetTime = CMTime(seconds: clamped, preferredTimescale: CMTimeScale(NSEC_PER_SEC))
-        player?.seek(to: targetTime)
-    }
-
+    
     func togglePreviewPlayback() {
-        if player == nil {
-            guard let url = previewURLsByMusicID[currentMusic.id] else { return }
-            configurePlayer(with: url, autoPlay: true)
+        guard let previewString = currentMusic.previewUrl,
+              URL(string: previewString) != nil else {
+            print("⚠️ Aucune previewUrl valide pour \(currentMusic.titre)")
             return
         }
-
+        
+        Task.detached(priority: .userInitiated) {
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+            try? AVAudioSession.sharedInstance().setActive(true)
+        }
+        
+        if player == nil {
+            loadPreviewForCurrentMusic()
+        }
         guard let player else { return }
         if isPlaying {
             player.pause()
@@ -206,165 +254,46 @@ final class RecommendationsViewModel {
             isPlaying = true
         }
     }
-
+    
+    func seekPreview(to seconds: Double) {
+        guard let targetPlayer = player else { return }
+        isSeeking = true
+        let clamped = min(max(seconds, startTrack), endTrack)
+        playedTrack = clamped
+        let targetTime = CMTime(seconds: clamped, preferredTimescale: CMTimeScale(NSEC_PER_SEC))
+        targetPlayer.seek(to: targetTime, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.isSeeking = false
+            }
+        }
+    }
+    
     func pausePreview() {
         player?.pause()
         isPlaying = false
     }
-
+    
     func stopAndClearPlayer() {
-        clearPlayerObservers()
         player?.pause()
+        if let timeObserverToken, let player {
+            player.removeTimeObserver(timeObserverToken)
+        }
+        timeObserverToken = nil
+        if let endObserverToken {
+            NotificationCenter.default.removeObserver(endObserverToken)
+        }
+        endObserverToken = nil
         player = nil
         isPlaying = false
-        playedTrack = startTrack
     }
-
-    // MARK: - Navigation & Swipe
-
-    func resolveSwipeAction(translationWidth: CGFloat, threshold: CGFloat = 100) -> SwipeAction {
-        if translationWidth < -threshold {
-            return .delete
-        } else if translationWidth > threshold {
-            return .next
-        } else {
-            return .none
-        }
+    
+    // Autres
+    func togglePlay() {
+        isPlaying.toggle()
     }
-
-    func performSwipeAction(_ action: SwipeAction) {
-        switch action {
-        case .delete:
-            removeCurrentMusic()
-        case .next:
-            advanceMusic()
-        case .none:
-            break
-        }
-    }
-
-    func applyDefaultRecommendationsIfNeeded() {
-        guard !hasCustomRecommendations else { return }
-        applyRecommendations(
-            Self.defaultMusics(),
-            trackIDsByMusicID: [:],
-            previewURLsByMusicID: [:],
-            markAsCustom: false
-        )
-    }
-
-    func applyRecommendations(
-        _ musics: [Music],
-        trackIDsByMusicID: [PersistentIdentifier: Int] = [:],
-        previewURLsByMusicID: [PersistentIdentifier: URL] = [:],
-        peopleName: String? = nil,
-        markAsCustom: Bool = true
-    ) {
-        guard !musics.isEmpty else { return }
-
-        if markAsCustom {
-            hasCustomRecommendations = true
-        }
-
-        if let peopleName, !peopleName.isEmpty {
-            people = peopleName
-        }
-
-        self.trackIDsByMusicID = trackIDsByMusicID
-        self.previewURLsByMusicID = previewURLsByMusicID
-
-        let fallback = musics.first!
-        let first = musics[safe: 0] ?? fallback
-        let second = musics[safe: 1] ?? fallback
-        let third = musics[safe: 2] ?? fallback
-
-        selectedMusic1 = first
-        selectedMusic2 = second
-        selectedMusic3 = third
-        receivedSelections = [first, second, third]
-        deletedMusicIDs.removeAll()
-
-        currentIndex = 0
-        isFinished = false
-        currentMusic = first
-        sentText = ""
-        loadPreviewForCurrentMusic(autoPlay: false)
-    }
-
-    func advanceMusic() {
-        moveToNextAvailableMusic(from: currentIndex + 1)
-    }
-
-    func removeCurrentMusic() {
-        if receivedSelections.indices.contains(currentIndex) {
-            deletedMusicIDs.insert(receivedSelections[currentIndex].id)
-        }
-        moveToNextAvailableMusic(from: currentIndex + 1)
-    }
-
-    private func moveToNextAvailableMusic(from startIndex: Int) {
-        sentText = ""
-        let shouldAutoPlay = isPlaying
-
-        var idx = max(0, startIndex)
-        while idx < receivedSelections.count {
-            let candidate = receivedSelections[idx]
-            if !deletedMusicIDs.contains(candidate.id) {
-                currentIndex = idx
-                currentMusic = candidate
-                loadPreviewForCurrentMusic(autoPlay: shouldAutoPlay)
-                return
-            }
-            idx += 1
-        }
-
-        stopAndClearPlayer()
-        currentIndex = receivedSelections.count
-        isFinished = true
-    }
-
-    // MARK: - Commentaire
-
-    func writeComment() {
-        newCommentDraft = ""
-        isCommentSelected.toggle()
-    }
-
-    func sendComment() {
-        let trimmed = newCommentDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-
-        sentText = trimmed
-        newCommentDraft = ""
-        isCommentSelected = false
-    }
-
-    // MARK: - Favoris
-
-    func isMusicFavorite(_ track: Music, in libraries: [LibraryModel]) -> Bool {
-        libraries.containsFavoriteMusic(track)
-    }
-
-    func favoriteTracks(from libraries: [LibraryModel]) -> [Music] {
-        libraries.favoriteEntries.flatMap(\.music)
-    }
-
-    func toggleFavorite(
-        _ track: Music? = nil,
-        trackId: Int? = nil,
-        in libraries: inout [LibraryModel],
-        context: ModelContext
-    ) {
-        let target = track ?? currentMusic
-        let resolvedTrackId = trackId ?? trackIDsByMusicID[target.id]
-        libraries.toggleFavorite(target, trackId: resolvedTrackId, context: context)
-        try? context.save()
-    }
-
-    func comeBackLater() {
-        pausePreview()
-    }
-
+    
+    func comeBackLater() {}
+    
     static func defaultMusics() -> [Music] {
         [
             Music(
@@ -375,7 +304,7 @@ final class RecommendationsViewModel {
                 mood: [],
                 moment: [],
                 energie: [],
-                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZaNVXxAIYGMfsJqr4Jf2bz5WZygK1KGdHBMe1zjntOA&s=10"
+                image: "https://gstatic.com"
             ),
             Music(
                 titre: "Blinding Lights",
@@ -388,21 +317,20 @@ final class RecommendationsViewModel {
                 image: ""
             ),
             Music(
-                titre: "Levitating",
-                artist: [Artist(nameArist: "Dua Lipa", photoArtist: "")],
-                album: "Future Nostalgia",
-                genre: [.pop],
-                mood: [],
-                moment: [],
-                energie: [],
-                image: ""
-            )
-        ]
-    }
+titre: "Levitating",
+artist: [Artist(nameArist: "Dua Lipa", photoArtist: "")],
+album: "Future Nostalgia",
+genre: [.pop],
+mood: [],
+moment: [],
+energie: [],
+image: ""
+)
+]
 }
-
+}
 private extension Array {
-    subscript(safe index: Int) -> Element? {
-        indices.contains(index) ? self[index] : nil
-    }
+subscript(safe index: Int) -> Element? {
+indices.contains(index) ? self[index] : nil
+}
 }

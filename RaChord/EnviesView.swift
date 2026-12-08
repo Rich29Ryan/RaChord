@@ -1,8 +1,8 @@
 //
-//  EnviesView.swift
-//  RaChord
+// EnviesView.swift
+// RaChord
 //
-//  Created by claudine COR on 01/12/2026.
+// Created by claudine COR on 01/12/2026.
 //
 
 import SwiftUI
@@ -10,20 +10,20 @@ import SwiftData
 import Observation
 
 @Observable
+@MainActor
 final class EnviesViewModel {
-    // Valeurs des sliders (corrigées pour correspondre aux plages indiquées en commentaire)
-    var humeur = 1.0      // 0...3
-    var moment = 1.0      // 0...2
-    var energie = 0.5     // 0...1
-    var decouverte = 0.5  // 0...1
+    var humeur = 1.0
+    var moment = 1.0
+    var energie = 0.5
+    var decouverte = 0.5
     var genres: Set<Genres> = [.electro]
     
-    // États pour la gestion de l'interface et de la navigation
     var isLoading = false
     var errorMessage: String?
     var navigateToRecommendations = false
     
-    @MainActor
+    private let iTunesService = ITunesService()
+    
     func recevoirRecos(
         recommendationsVM: RecommendationsViewModel,
         context: ModelContext
@@ -32,44 +32,108 @@ final class EnviesViewModel {
         errorMessage = nil
         defer { isLoading = false }
         
+        let threeMusics = await fetchOrFallbackMusics()
+        
+        guard !threeMusics.isEmpty else {
+            errorMessage = "Aucune musique trouvée pour ces critères."
+            return
+        }
+        
         do {
-            let threeMusics = selectMusic()
-
-            guard !threeMusics.isEmpty else {
-                errorMessage = "Aucune musique trouvée pour ces critères."
-                return
-            }
-            
             context.insert(LibraryModel(category: [.received], music: threeMusics))
             try context.save()
-
+            
             recommendationsVM.applyRecommendations(threeMusics)
             navigateToRecommendations = true
-            
         } catch {
             errorMessage = "Erreur : \(error.localizedDescription)"
         }
     }
-
-    private func selectMusic() -> [Music] {
+    
+    func reset() {
+        humeur = 1.0
+        moment = 1.0
+        energie = 0.5
+        decouverte = 0.5
+        genres = [.electro]
+        errorMessage = nil
+        isLoading = false
+        navigateToRecommendations = false
+    }
+    
+    // MARK: - Recherche iTunes avec secours local
+    private func fetchOrFallbackMusics() async -> [Music] {
         let moods: [Mood] = [.happy, .sad, .angry, .neutral]
-        let mood = moods[min(max(Int(humeur.rounded()), 0), moods.count - 1)]
+        let selectedMood = moods[clampedIndex(from: humeur, count: moods.count)]
+        
         let moments = Moment.allCases
-        let selectedMoment = moments[min(max(Int(moment.rounded()), 0), moments.count - 1)]
+        let selectedMoment = moments[clampedIndex(from: moment, count: moments.count)]
+        
         let energies = Energy.allCases
-        let energyIndex = Int((energie * Double(energies.count - 1)).rounded())
-        let energy = energies[min(max(energyIndex, 0), energies.count - 1)]
+        let energyIndex = Int((energie * Double(max(energies.count - 1, 0))).rounded())
+        let selectedEnergy = energies[clampedIndex(from: Double(energyIndex), count: energies.count)]
+        
+        // Construction de la recherche iTunes à partir des genres sélectionnés
+        let searchQuery = genres.isEmpty
+            ? "hits"
+            : genres.map(\.rawValue).joined(separator: " ")
+        
+        do {
+            let songs = try await iTunesService.searchSongs(searchQuery)
+            
+            // Conversion des résultats iTunes en objets Music avec pochette HD et extrait 30s
+            let onlineMusics = songs.compactMap { song -> Music? in
+                guard let previewUrl = song.previewUrl?.absoluteString else { return nil }
+                
+                let hdArtwork = song.artworkUrl100?
+                    .absoluteString
+                    .replacingOccurrences(of: "100x100bb", with: "600x600bb") ?? ""
+                let music = Music(
+                    titre: song.trackName,
+                    artist: [Artist(nameArist: song.artistName, photoArtist: "")],
+                    album: song.collectionName ?? "Single",
+                    genre: Array(genres),
+                    mood: [selectedMood],
+                    moment: [selectedMoment],
+                    energie: [selectedEnergy],
+                    image: hdArtwork
+                )
+                music.previewUrl = previewUrl // ⬅️ On assigne previewUrl juste après l'initialisation
+                return music
 
-        let ranked = makeBaseMusics().map { music in
-            let matchesGenre = !genres.isDisjoint(with: music.genre)
-            let score = (matchesGenre ? 2 * (1 - decouverte) : 0)
-                + (music.mood.contains(mood) ? 1 : 0)
-                + (music.moment.contains(selectedMoment) ? 1 : 0)
-                + (music.energie.contains(energy) ? 1 : 0)
-            return (music: music, score: score)
+            }
+            
+            if !onlineMusics.isEmpty {
+                // "Valeurs sûres" pioche dans le top populaire, "Surprend-moi" élargit aux 50 titres
+                let poolSize = max(3, Int(Double(onlineMusics.count) * max(0.15, decouverte)))
+                return Array(onlineMusics.prefix(poolSize).shuffled().prefix(3))
+            }
+        } catch {
+            print("⚠️ Réseau iTunes indisponible, bascule sur le catalogue local : \(error.localizedDescription)")
         }
-
-        return ranked.sorted { $0.score > $1.score }.prefix(3).map(\.music)
+        
+        // Plan de secours hors-ligne
+        return selectLocalMusic(mood: selectedMood, moment: selectedMoment, energy: selectedEnergy)
+    }
+    
+    private func selectLocalMusic(mood: Mood, moment: Moment, energy: Energy) -> [Music] {
+        makeBaseMusics()
+            .map { music -> (music: Music, score: Double) in
+                let matchesGenre = !genres.isDisjoint(with: music.genre)
+                let score = (matchesGenre ? 2 * (1 - decouverte) : 0)
+                    + (music.mood.contains(mood) ? 1 : 0)
+                    + (music.moment.contains(moment) ? 1 : 0)
+                    + (music.energie.contains(energy) ? 1 : 0)
+                return (music: music, score: score)
+            }
+            .sorted { $0.score > $1.score }
+            .prefix(3)
+            .map(\.music)
+    }
+    
+    private func clampedIndex(from value: Double, count: Int) -> Int {
+        guard count > 0 else { return 0 }
+        return min(max(Int(value.rounded()), 0), count - 1)
     }
 }
 
@@ -82,78 +146,24 @@ struct EnviesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Mes envies du jour")
-                    .font(.custom("Outfit-Bold", size: 40))
-                    .foregroundStyle(Color(.redChord))
+                headerSection
+                humeurCard
+                momentCard
                 
-                Text("Indique tes préférences pour recevoir tes recommandations personnalisées")
-                    .foregroundStyle(.secondary)
-                
-                // Humeur (plage 0...3 ajoutée)
-                CardView(title: "Humeur") {
-                    Slider(value: $vm.humeur, in: 0...3, step: 1)
-                        .tint(.purpleChord)
-                    HStack {
-                        Image(.happy).resizable().frame(width: 20, height: 20)
-                        Spacer()
-                        Image(.sad).resizable().frame(width: 20, height: 20)
-                        Spacer()
-                        Image(.angry).resizable().frame(width: 20, height: 20)
-                    }
-                }
-                
-                // Moment (plage 0...2 ajoutée)
-                CardView(title: "Moment") {
-                    Slider(value: $vm.moment, in: 0...2, step: 1)
-                        .tint(.purpleChord)
-                    HStack {
-                        Image(systemName: "sunrise.fill")
-                        Spacer()
-                        Image(systemName: "sun.max.fill")
-                        Spacer()
-                        Image(systemName: "moon.stars.fill")
-                    }
-                    .font(.title2)
-                }
-                
-                // Genres
                 CardView(title: "Mes genres préférés") {
                     GenreCase(selection: $vm.genres)
                 }
                 
-                // Énergie
-                CardView(title: "Énergie") {
-                    Slider(value: $vm.energie, in: 0...1)
-                        .tint(.purpleChord)
-                    HStack {
-                        Text("Calme")
-                        Spacer()
-                        Text("Intense")
-                    }
-                    .font(.subheadline)
-                }
+                energieCard
+                decouverteCard
                 
-                // Découverte
-                CardView(title: "Découverte") {
-                    Slider(value: $vm.decouverte, in: 0...1)
-                        .tint(.purpleChord)
-                    HStack {
-                        Text("Valeurs sûres")
-                        Spacer()
-                        Text("Surprend-moi")
-                    }
-                    .font(.subheadline)
-                }
-                
-                // Affichage d'une éventuelle erreur
                 if let errorMessage = vm.errorMessage {
                     Text(errorMessage)
                         .foregroundStyle(.red)
                         .font(.footnote)
                 }
                 
-                // Bouton d'action asynchrone
-                PrimaryButton(title: vm.isLoading ? "Chargement..." : "Recevoir 3 reco !") {
+                PrimaryButton(title: vm.isLoading ? "Recherche sur iTunes..." : "Recevoir 3 reco !") {
                     Task {
                         await vm.recevoirRecos(
                             recommendationsVM: recommendationsVM,
@@ -161,15 +171,93 @@ struct EnviesView: View {
                         )
                     }
                 }
+                .overlay(alignment: .leading) {
+                    if vm.isLoading {
+                        ProgressView()
+                            .tint(.white)
+                            .padding(.leading, 20)
+                    }
+                }
                 .disabled(vm.isLoading)
+                .animation(.easeInOut(duration: 0.2), value: vm.isLoading)
                 .frame(maxWidth: .infinity)
             }
             .padding()
         }
         .background(Color(.systemGroupedBackground))
-        // Navigation automatique vers RecommendationsView quand navigateToRecommendations passe à true
         .navigationDestination(isPresented: $vm.navigateToRecommendations) {
-            RecommendationsView()
+            RecommendationsView(viewModel: recommendationsVM)
+        }
+        .onChange(of: vm.navigateToRecommendations) { oldValue, newValue in
+            if oldValue == true && newValue == false {
+                vm.reset()
+            }
+        }
+    }
+    
+    private var headerSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Mes envies du jour")
+                .font(.custom("Outfit-Bold", size: 40))
+                .foregroundStyle(Color(.redChord))
+            
+            Text("Indique tes préférences pour recevoir tes recommandations personnalisées")
+                .foregroundStyle(.secondary)
+        }
+    }
+    
+    private var humeurCard: some View {
+        CardView(title: "Humeur") {
+            Slider(value: $vm.humeur, in: 0...3, step: 1)
+                .tint(.purpleChord)
+            HStack {
+                Image(.happy).resizable().frame(width: 20, height: 20)
+                Spacer()
+                Image(.sad).resizable().frame(width: 20, height: 20)
+                Spacer()
+                Image(.angry).resizable().frame(width: 20, height: 20)
+            }
+        }
+    }
+    
+    private var momentCard: some View {
+        CardView(title: "Moment") {
+            Slider(value: $vm.moment, in: 0...2, step: 1)
+                .tint(.purpleChord)
+            HStack {
+                Image(systemName: "sunrise.fill")
+                Spacer()
+                Image(systemName: "sun.max.fill")
+                Spacer()
+                Image(systemName: "moon.stars.fill")
+            }
+            .font(.title2)
+        }
+    }
+    
+    private var energieCard: some View {
+        CardView(title: "Énergie") {
+            Slider(value: $vm.energie, in: 0...1)
+                .tint(.purpleChord)
+            HStack {
+                Text("Calme")
+                Spacer()
+                Text("Intense")
+            }
+            .font(.subheadline)
+        }
+    }
+    
+    private var decouverteCard: some View {
+        CardView(title: "Découverte") {
+            Slider(value: $vm.decouverte, in: 0...1)
+                .tint(.purpleChord)
+            HStack {
+                Text("Valeurs sûres")
+                Spacer()
+                Text("Surprend-moi")
+            }
+            .font(.subheadline)
         }
     }
 }
