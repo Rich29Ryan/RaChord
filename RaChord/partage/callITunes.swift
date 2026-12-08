@@ -74,5 +74,4 @@ class ITunesService {
 
         return decoded.results
     }
-} // <-- Cette accolade ferme la classe ITunesService tout à la fin
-
+}
