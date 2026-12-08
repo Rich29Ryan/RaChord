@@ -8,11 +8,23 @@
 import SwiftUI
 
 struct SongCellView: View {
+    let morceau: LibraryViewModel.DisplayedLibraryItem
     var body: some View {
-        Text(/*@START_MENU_TOKEN@*/"Hello, World!"/*@END_MENU_TOKEN@*/)
+        HStack{
+            AsyncImage(url: morceau.songDetails.artworkUrl100 ?? URL(string:""))
+            VStack(alignment: .leading){
+                Text(morceau.songDetails.trackName)
+                    .font(.title2)
+                    .font(.custom("outfit-Bold", size: 25))
+                Text(morceau.songDetails.artistName)
+                    .font(.headline)
+                    .font(.custom("outfit-Bold", size: 12))
+            }
+        }
     }
 }
 
-#Preview {
-    SongCellView()
+/*#Preview {
+    SongCellView(morceau: <#LibraryViewModel.DisplayedLibraryItem#>)
 }
+*/ 
