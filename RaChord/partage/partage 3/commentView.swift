@@ -7,6 +7,7 @@ struct commentView: View {
     let onFinish: () -> Void
 
     @Environment(\.modelContext) private var modelContext
+    
     @Query private var savedComments: [SongComment]
 
     @State private var selectedSongId: Int?
@@ -92,6 +93,7 @@ struct commentView: View {
         .navigationDestination(isPresented: $navigateToEnvie) {
             NavigationStack {
                 EnviesView()
+                    .environment(RecommendationsViewModel())
             }
         }
         .alert("Enregistrement impossible", isPresented: $showSaveError) {
