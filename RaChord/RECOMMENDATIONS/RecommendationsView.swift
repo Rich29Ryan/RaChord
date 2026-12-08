@@ -84,7 +84,7 @@ struct RecommendationsView: View {
                     .padding(.horizontal)
                     .transition(.scale.combined(with: .opacity))
                 } else {
-                    // 1. Pochette bord à bord (sans padding horizontal)
+                    // 1. Pochette bord à bord
                     swipeCardContainer
                         .opacity(isAppearing ? 1 : 0)
                         .scaleEffect(isAppearing ? 1 : 0.92)
@@ -111,48 +111,29 @@ struct RecommendationsView: View {
                         Text(vm.formatTime(vm.endTrack))
                             .monospacedDigit()
                     }
-                    .padding(.horizontal, 24)
+                    .padding(.horizontal, 20)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     
-                    // 3. Commentaires (initial + ajoutés) et zone d'écriture élargie
-                    VStack(alignment: .leading, spacing: 10) {
-                        // Commentaire original (toujours affiché)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(vm.people)
-                                .bold()
-                                .foregroundStyle(.purpleChord)
-                            
-                            Text(vm.currentComment)
-                                .italic()
-                        }
+                    // 3. Carte Commentaire (design du fichier importé + conservation des messages)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(vm.people)
+                            .bold()
+                            .foregroundStyle(.purpleChord)
                         
-                        // Commentaires ajoutés par l'utilisateur
-                        ForEach(vm.currentUserComments, id: \.self) { comment in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Toi")
-                                    .font(.caption)
-                                    .bold()
-                                    .foregroundStyle(.purpleChord)
-                                
-                                Text(comment)
-                            }
-                            .padding(.top, 2)
-                        }
+                        Text(vm.currentComment)
+                            .italic()
                         
-                        // Bouton pour ouvrir/fermer la zone de saisie
-                        HStack {
-                            Spacer()
-                            ButtonComment(isSelected: vm.isCommentSelected) {
-                                vm.writeComment()
-                            }
+                        ButtonComment(isSelected: vm.isCommentSelected) {
+                            vm.writeComment()
                         }
                         .frame(maxWidth: .infinity, alignment: .topTrailing)
                         
-                        // champs ecrire un commentaire
+                        // Champ écrire un commentaire
                         if vm.isCommentSelected {
                             HStack(spacing: 8) {
-                                TextField("Écrire un commentaire...", text: $vm.newCommentDraft)
+                                TextField("Écrire un commentaire...", text: $vm.newCommentDraft, axis: .vertical)
+                                    .lineLimit(1...3)
                                     .textFieldStyle(.roundedBorder)
                                     .onSubmit {
                                         vm.sendComment()
@@ -176,11 +157,12 @@ struct RecommendationsView: View {
                                 .buttonStyle(.plain)
                                 .disabled(vm.newCommentDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             }
-                            .padding(.vertical)
+                            .padding(.vertical, 6)
                         }
                         ///
                         
-                        if !vm.sentText.isEmpty {
+                        // Réponses envoyées (sans écraser le commentaire d'origine)
+                        if !vm.currentUserComments.isEmpty {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack(spacing: 6) {
                                     Image(systemName: "arrowshape.turn.up.left.fill")
@@ -191,18 +173,20 @@ struct RecommendationsView: View {
                                         .foregroundStyle(.secondary)
                                 }
                                 
-                                Text(vm.sentText) // ex. "Ff" ou "Gros coup de cœur !"
-                                    .font(.subheadline)
-                                    .foregroundStyle(.primary)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
-                                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                                ForEach(vm.currentUserComments, id: \.self) { comment in
+                                    Text(comment)
+                                        .font(.subheadline)
+                                        .foregroundStyle(.primary)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 8)
+                                        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                                }
                             }
-                            
+                            .padding(.top, 4)
                         }
                         
                     }
-                    .safeAreaPadding()
+                    .padding(16)
                     .background(Color.white)
                     .clipShape(RoundedRectangle(cornerRadius: 20))
                     .overlay(
@@ -225,15 +209,8 @@ struct RecommendationsView: View {
                 vm.stopAndClearPlayer()
                 isAppearing = false
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text("Pour toi")
-                        .font(.custom("Outfit-Bold", size: 38))
-                        .foregroundStyle(Color(.redChord))
-                }
-            }
-        
+            
+        }
     }
     
     // MARK: - Gestes
@@ -242,45 +219,43 @@ struct RecommendationsView: View {
             // Swipe vers la gauche
             if dragOffset < 0 {
                 Rectangle()
-                    .fill(Color.redChord.opacity(0.25 + (0.65 * deleteProgress)))
-                    .overlay(alignment: .trailing) {
-                        VStack(spacing: 6) {
-                            Image(systemName: "trash.fill")
-                                .font(.system(size: 32, weight: .bold))
-                            Text("Supprimer")
-                                .font(.headline)
-                                .multilineTextAlignment(.center)
-                        }
-                        .foregroundStyle(.white)
-                        .scaleEffect(0.85 + (0.25 * deleteProgress))
-                        .padding(.trailing, 24)
-                    }
-            }
-            
-            // Swipe vers la droite
-            if dragOffset > 0 {
-                Rectangle()
-                    .fill(Color.purpleChord.opacity(0.25 + (0.65 * nextProgress)))
-                    .overlay(alignment: .leading) {
-                        VStack(spacing: 6) {
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 32, weight: .bold))
-                            Text("Recommendation\nsuivante")
-                                .font(.headline)
-                                .multilineTextAlignment(.center)
-                        }
-                        .foregroundStyle(.white)
-                        .scaleEffect(0.85 + (0.25 * nextProgress))
-                        .padding(.leading, 24)
-                    }
-            }
-            
-            Swipecard(
-                music: vm.currentMusic,
-                artistName: vm.primaryArtistName,
-                isPlaying: vm.isPlaying,
-                isFavorite: vm.isMusicFavorite(vm.currentMusic, in: libraries),
-                onTogglePlay: {
+.fill(Color.redChord.opacity(0.25 + (0.65 * deleteProgress)))
+.overlay(alignment: .trailing) {
+VStack(spacing: 6) {
+Image(systemName: "trash.fill")
+.font(.system(size: 32, weight: .bold))
+Text("Supprimer")
+.font(.headline)
+.multilineTextAlignment(.center)
+}
+.foregroundStyle(.white)
+.scaleEffect(0.85 + (0.25 * deleteProgress))
+.padding(.trailing, 24)
+}
+}
+// Swipe vers la droite
+if dragOffset > 0 {
+Rectangle()
+.fill(Color.purpleChord.opacity(0.25 + (0.65 * nextProgress)))
+.overlay(alignment: .leading) {
+VStack(spacing: 6) {
+Image(systemName: "chevron.right")
+.font(.system(size: 32, weight: .bold))
+Text("Recommendation\nsuivante")
+.font(.headline)
+.multilineTextAlignment(.center)
+}
+.foregroundStyle(.white)
+.scaleEffect(0.85 + (0.25 * nextProgress))
+.padding(.leading, 24)
+}
+}
+Swipecard(
+music: vm.currentMusic,
+artistName: vm.primaryArtistName,
+isPlaying: vm.isPlaying,
+isFavorite: vm.isMusicFavorite(vm.currentMusic, in: libraries),
+onTogglePlay: {
 vm.togglePreviewPlayback()
 },
 onToggleFavorite: {
@@ -299,8 +274,8 @@ removal: .opacity
 .frame(maxWidth: .infinity)
 .frame(height: 400)
 .clipped()
-.gesture(
-DragGesture()
+.simultaneousGesture(
+DragGesture(minimumDistance: 20)
 .onChanged { value in
 dragOffset = value.translation.width
 }
