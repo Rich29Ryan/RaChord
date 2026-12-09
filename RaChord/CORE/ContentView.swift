@@ -30,6 +30,6 @@ struct ContentView: View {
     ContentView()
         .environment(AppSession())
         .environment(RecommendationsViewModel())
-        .environmentObject(PreferencesStore())
+        .environment(PreferencesStore())
         .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
 }

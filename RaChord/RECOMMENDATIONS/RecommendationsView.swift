@@ -152,7 +152,7 @@ struct RecommendationsView: View {
                                         .foregroundStyle(.secondary)
                                 }
                                 
-                                Text(vm.sentText) // ex. "Ff" ou "Gros coup de cœur !"
+                                Text(vm.sentText)
                                     .font(.subheadline)
                                     .foregroundStyle(.primary)
                                     .padding(.horizontal, 12)
@@ -187,6 +187,20 @@ struct RecommendationsView: View {
                 isAppearing = false
             }
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("Pour toi")
+                        .font(.custom("Outfit-Bold", size: 38))
+                        .foregroundStyle(Color(.redChord))
+                }
+            }
+        }
+            .onDisappear {
+                vm.stopAndClearPlayer()
+                isAppearing = false
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarBackButtonHidden(true)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text("Pour toi")
@@ -284,6 +298,7 @@ struct RecommendationsView: View {
 #Preview {
     NavigationStack {
         RecommendationsView()
+            .environment(AppSession())
             .environment(RecommendationsViewModel())
             .modelContainer(for: [LibraryModel.self, Music.self], inMemory: true)
     }

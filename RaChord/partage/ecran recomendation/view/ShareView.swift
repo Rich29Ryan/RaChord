@@ -1,5 +1,5 @@
 //
-//  shareView.swift
+//  ShareView.swift
 //  RaChord
 //
 //  Created by Apprenant 106 on 30/11/2026.
@@ -10,40 +10,64 @@ import SwiftData
 
 struct ShareView: View {
     @Environment(AppSession.self) private var session
+    
+    var onFinish: () -> Void
+    
+    @State private var showPartage = false
+    @State private var showLibrary = false
+    
 
     var body: some View {
-        VStack(spacing: 16) {
-            Text("Choisis et reçois tes reco du jour")
-                .font(.title2.bold())
-                .multilineTextAlignment(.center)
-
-            NavigationLink {
-                AddShare()
-            } label: {
-                Text("C'est parti")
-                    .foregroundStyle(.white)
+        NavigationStack{
+            VStack {
+                
+                Text("Choisis  et reçois tes reco du jour")
+                    .font(.title2)
+                    .fontWeight(.bold)
                     .padding()
-                    .background(.purpleChord, in: .capsule)
-            }
-
-            Button("Plus tard") {
-                withAnimation {
-                    session.showsDailyShare = false
-                    session.selectedTab = .bibliotheque
+                
+                
+                Button {
+                    showPartage = true
+                } label: {
+                    Text("C'est parti")
+                        .foregroundStyle(.white)
+                        .padding()
+                        .background(
+                            .purpleChord,
+                            in: RoundedRectangle(cornerRadius: 100)
+                        )
                 }
+                
+                
+                Button {
+                    onFinish()
+                    showLibrary = true
+                } label: {
+                    Text("Plus tard")
+                        .foregroundStyle(.purpleChord)
+                        .underline()
+                }
+                
+                
+            } // fin Vstack
+            .navigationDestination(isPresented: $showPartage) {
+                PartageView()
             }
-            .foregroundStyle(.purpleChord)
-            .underline()
+            .navigationDestination(isPresented: $showLibrary) {
+                LibraryView()
+            }
+            
         }
-        .padding()
-    }
-}
+        
+        
+    } // Body
+} // Struct
 
 #Preview {
-    NavigationStack {
-        ShareView()
-    }
+    ShareView(onFinish: {})
+    .modelContainer(for: [Music.self, Artist.self, SongComment.self], inMemory: true)
     .environment(AppSession())
     .environment(RecommendationsViewModel())
-    .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
+    
 }

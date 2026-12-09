@@ -6,76 +6,53 @@
 //
 
 import SwiftUI
-
-
-// MARK: Partage Model
-
-enum WorkflowStep: String, Codable {
-    case selectMusic
-    case preferences
-    case recommendations
-    case completed
-}
-
-struct DailyProcess: Codable {
-    var date: Date
-    var currentStep: WorkflowStep
-    var selectedMusicIDs: [UUID]
-    var preferences: Preferences
-    var recommendations: [Recommendation]
-
-    var isCompleted: Bool
-}
-
-struct Preferences: Codable {
-    var humeur: Mood
-    var moment: Moment
-    var energie: Energy
-    var decouverte: Curiosity
-    var genres: [Genres]
-}
-
-//@AppStorage("userPreferences") private var savedPreferences = "[]"
-
-
-struct Recommendation: Codable, Identifiable {
-    var id: Int {
-        iTunesID
-    }
-    var iTunesID: Int
-    var comment: String
-    var people: String
-}
-
-
-//MARK: PartageVM
-
-
+import SwiftData
 
 
 //MARK: PartageView
 
 struct PartageView: View {
     
-    @EnvironmentObject var preferencesStore: PreferencesStore
+    @Environment(\.modelContext) private var modelContext
+    @Environment(PreferencesStore.self) var preferencesStore
+    @State private var process = DailyProcessViewModel()
+    @Query private var libraries: [LibraryModel]
 
     
-    
+    @State private var manager = ManageSongChoose()
+
+    var currentStep: WorkflowStep = .selectMusic
     
     
     var body: some View {
+        NavigationStack {
+            Group {
+                switch process.currentStep {
 
-        VStack {
-            if preferencesStore.preferences != nil {
-                    Text("Préférences chargées")
-                } else {
-                    Text("Aucune préférence enregistrée")
+                case .selectMusic:
+                    AddShare(
+                        onFinish: {
+                            process.goToNextStep()
+                        },
+                        manager: manager
+                    )
+
+                case .commentMusic:
+                    Text("Commentaires")
+
+                case .preferences:
+                    Text("Préférences")
+
+                case .recommendations:
+                    Text("Recommandations")
+
+                case .completed:
+                    Text("Récapitulatif")
                 }
             }
-        
-        
-        
-        } // Body
+            .navigationBarBackButtonHidden(true)
+        }
+    }
 
     }
 
@@ -83,8 +60,9 @@ struct PartageView: View {
 
 //MARK: Preview
 #Preview {
-    PartageView()
-        .environmentObject(PreferencesStore())
+    PartageView()             .environment(PreferencesStore())
+
+  
 
 }
 
@@ -103,3 +81,4 @@ struct PartageView: View {
 //
 //// Lors de la validation :
 //preferencesStore.save(preferences)
+//@AppStorage("userPreferences") private var savedPreferences = "[]"

@@ -12,8 +12,12 @@ import SwiftUI
 import SwiftData
 
 struct AddShare: View {
+    @Environment(\.modelContext) private var modelContext
+    
+    let onFinish: () -> Void
+    var manager: ManageSongChoose
+
     @State private var viewModel = AddShareViewModel()
-    @State private var manager = ManageSongChoose()
     @State private var searchText = ""
 
     private var canShare: Bool {
@@ -21,104 +25,147 @@ struct AddShare: View {
     }
 
     var body: some View {
-        VStack(spacing: 12) {
-            searchBar
+        ZStack {
+            VStack {
+                HStack {
+                    Text("Choisis tes recos")
+                        .font(.largeTitle)
+                        .bold()
+                        .foregroundStyle(.redChord)
 
-            ScrollView {
-                LazyVStack(spacing: 8) {
-                    ForEach(viewModel.itunesSongs) { song in
-                        songCardView(
-                            coverSong: song.artworkUrl100?.absoluteString ?? "",
-                            songName: song.trackName,
-                            songArtist: song.artistName,
-                            album: song.collectionName ?? "",
-                            songId: song.trackId,
-                            songPreview: song.previewUrl,
-                            manager: manager
-                        )
-                    }
+                    Spacer()
                 }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 5)
+
+                HStack(spacing: 12) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 24))
+                        .foregroundStyle(.purpleChord)
+
+                    TextField(
+                        "",
+                        text: $searchText,
+                        prompt: Text("Recherche un son")
+                            .foregroundColor(.purpleChord)
+                    )
+                    .font(.system(size: 22))
+                    .tint(.purple)
+                }
+                .padding()
+                .background(.gray.opacity(0.15))
+                .clipShape(
+                    RoundedRectangle(cornerRadius: 15)
+                )
                 .padding(.horizontal)
 
-                if !manager.songChooseNow.isEmpty {
-                    selectedSongsBar
+                ScrollView {
+                    LazyVStack {
+                        ForEach(viewModel.itunesSongs) { song in
+                            songCardView(
+                                coverSong: song.artworkUrl100?.absoluteString ?? "",
+                                songName: song.trackName,
+                                songArtist: song.artistName,
+                                album: song.collectionName ?? "",
+                                songId: song.trackId,
+                                songPreview: song.previewUrl,
+                                manager: manager
+                            )
+                            .padding(.horizontal)
+                            .padding(.vertical, 4)
+                        }
+
+                        HStack {
+                            ForEach(manager.songChooseNow) { chosenSong in
+                                Text(chosenSong.trackName)
+                            }
+                        }
+                    }
                 }
+
+                Button {
+                    saveSharedMusics()
+                    onFinish()
+                } label: {
+                    HStack{
+                        Text("PARTAGER")
+                            
+                        Text("\(manager.songChooseNow.count)/3")
+                                   .font(.caption)
+                    }
+                    .foregroundStyle(.white)
+                    .bold()
+                    .padding(20)
+                    .background(
+                        .purpleChord,
+                        in: RoundedRectangle(cornerRadius: 30)
+                    )
+                }
+                .disabled(manager.songChooseNow.count < 3)
+                .opacity(manager.songChooseNow.count >= 3 ? 1.0 : 0.0)
             }
         }
-        .navigationTitle("Choisis tes recos")
-        .safeAreaInset(edge: .bottom) {
-            if canShare {
-                shareButton
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        .animation(.snappy, value: canShare)
         .task(id: searchText) {
-            let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !query.isEmpty else {
-                viewModel.itunesSongs = []
-                return
-            }
-            try? await Task.sleep(for: .milliseconds(350))
-            guard !Task.isCancelled else { return }
-            await viewModel.searchITunes(query)
+            await viewModel.searchITunes(searchText)
+        }
+        
+    }
+
+    func loadMusics() {
+        let musics = makeBaseMusics()
+
+        print("Musiques à ajouter : \(musics.count)")
+
+        for song in musics {
+            modelContext.insert(song)
+        }
+
+        do {
+            try modelContext.save()
+            print("Sauvegarde réussie !")
+            print("Nombre de musiques : \(musics.count)")
+        } catch {
+            print("Erreur SwiftData : \(error)")
         }
     }
 
-    private var searchBar: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "magnifyingglass")
-                .font(.title3)
-                .foregroundStyle(.purpleChord)
 
-            TextField(
-                "",
-                text: $searchText,
-                prompt: Text("Recherche un son").foregroundStyle(.purpleChord)
-            )
-            .font(.title3)
-            .tint(.purple)
-            .autocorrectionDisabled()
-        }
-        .padding()
-        .background(.gray.opacity(0.15), in: RoundedRectangle(cornerRadius: 15))
-        .padding(.horizontal)
+//MARK: Fonctions
+
+private func saveSharedMusics() {
+    for song in manager.songChooseNow {
+
+        let music = song.toMusic()
+
+        let entry = LibraryModel(
+            trackId: song.trackId,
+            addedDate: Int(Date().timeIntervalSince1970),
+            category: [.shared],
+            music: [music]
+        )
+
+        modelContext.insert(entry)
     }
 
-    private var selectedSongsBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack {
-                ForEach(manager.songChooseNow) { chosenSong in
-                    Text(chosenSong.trackName)
-                        .font(.caption.bold())
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(.purpleChord.opacity(0.15), in: .capsule)
-                }
-            }
-            .padding(.horizontal)
-        }
-        .padding(.vertical, 8)
-    }
-
-    private var shareButton: some View {
-        NavigationLink {
-            CommentView(manager: manager)
-        } label: {
-            Text("PARTAGER (\(manager.songChooseNow.count)/3)")
-                .foregroundStyle(.white)
-                .bold()
-                .padding(.vertical, 16)
-                .padding(.horizontal, 32)
-                .background(.purpleChord, in: .capsule)
-        }
-        .padding(.bottom, 8)
+    do {
+        try modelContext.save()
+        print("Les 3 morceaux partagés ont été enregistrés.")
+    } catch {
+        print("Erreur SwiftData : \(error)")
     }
 }
 
+
+} // fin Struct
+
+
+//MARK: Preview
 #Preview {
     NavigationStack {
-        AddShare()
+        AddShare(
+            onFinish: {},
+            manager: ManageSongChoose()
+        )
     }
     .environment(AppSession())
     .environment(RecommendationsViewModel())

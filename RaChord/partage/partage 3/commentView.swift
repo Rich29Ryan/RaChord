@@ -31,6 +31,7 @@ struct CommentView: View {
             saveButton
         }
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Commentaires")

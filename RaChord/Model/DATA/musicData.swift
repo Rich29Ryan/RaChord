@@ -12,36 +12,34 @@ enum Genres: String, CaseIterable, Codable {
     case blues = "Blues"
     case electro = "Electro"
     case reggae = "Reggae"
-    case latin = "Latin"
-    case classical = "Classical"
+    case latin = "Latino"
+    case classical = "Classique"
     case country = "Country"
     case folk = "Folk"
     case metal = "Metal"
     case funk = "Funk"
 }
 
-//pas besoin  des enums Mood et Moment pour le moment
 
 enum Mood: String, CaseIterable, Codable {
-    case happy = "Happy"
-    case sad = "Sad"
-    case chill = "Chill"
-    case neutral = "neutral"
-    case angry = "angry"
+    case happy = "Joie"
+    case neutral = "Neutre"
+    case sad = "Triste"
+    case angry = "En colère"
 }
 
 enum Moment: String, CaseIterable, Codable {
-    case morning = "Morning"
-    case afternoon = "Afternoon"
-    case evening = "Evening"
+    case morning = "Matin"
+    case afternoon = "Journée"
+    case evening = "Soirée"
 }
 
 enum Energy: String, CaseIterable, Codable {
-    case veryLow = "Very Low"
-    case low = "Low"
-    case moderate = "Moderate"
-    case high = "High"
-    case veryHigh = "Very High"
+    case veryLow = "Calme"
+    case low = "Douce"
+    case moderate = "Equilibrée"
+    case high = "Energique"
+    case veryHigh = "Intense"
 }
 
 enum Curiosity: String, CaseIterable, Codable {
