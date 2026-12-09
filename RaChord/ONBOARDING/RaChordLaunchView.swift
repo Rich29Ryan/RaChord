@@ -1,3 +1,10 @@
+//
+//  RaChordLaunchView.swift
+//  RaChord
+//
+//  Created by Apprenant 106 on 04/12/2026.
+//
+
 import SwiftUI
 import SwiftData
 
@@ -6,35 +13,45 @@ struct RaChordLaunchView: View {
     @State private var showsSplash = true
     @State private var showsProfile = false
 
+    // 1. Durée de l'animation d'entrée des deux images (en secondes)
+    private let entranceDuration: Double = 1.85
+    // 2. Temps total d'affichage de l'écran de lancement avant de passer à la suite (en millisecondes)
+    private let totalSplashDurationMs: Int = 2400
+
     var body: some View {
-        if showsSplash {
-            RaChordSplashView()
-                .task {
-                    do {
-                        try await Task.sleep(for: .milliseconds(750))
-                        showsSplash = false
-                    } catch {
-                        // La vue a disparu avant la fin du splash.
-                    }
-                }
-        } else {
-            RaChordOnboardingGate {
-                showsProfile = true
-            } content: {
-                if showsProfile {
-                    NavigationStack {
-                        ProfilView()
-                            .toolbar {
-                                ToolbarItem(placement: .confirmationAction) {
-                                    Button("Continuer") {
-                                        showsProfile = false
-                                    }
-                                    .tint(.purpleChord)
-                                }
+        ZStack {
+            if showsSplash {
+                RaChordSplashView(animationDuration: entranceDuration)
+                    .transition(.opacity)
+                    .task {
+                        do {
+                            try await Task.sleep(for: .milliseconds(totalSplashDurationMs))
+                            withAnimation(.easeOut(duration: 0.35)) {
+                                showsSplash = false
                             }
+                        } catch {
+                            // La vue a disparu avant la fin du splash.
+                        }
                     }
-                } else {
-                    RootView()
+            } else {
+                RaChordOnboardingGate {
+                    showsProfile = true
+                } content: {
+                    if showsProfile {
+                        NavigationStack {
+                            ProfilView()
+                                .toolbar {
+                                    ToolbarItem(placement: .confirmationAction) {
+                                        Button("Continuer") {
+                                            showsProfile = false
+                                        }
+                                        .tint(.purpleChord)
+                                    }
+                                }
+                        }
+                    } else {
+                        ContentView()
+                    }
                 }
             }
         }
@@ -42,38 +59,46 @@ struct RaChordLaunchView: View {
 }
 
 private struct RaChordSplashView: View {
-    var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "music.note")
-                .font(.system(size: 44, weight: .semibold))
-                .foregroundStyle(.purpleChord)
-                .frame(width: 104, height: 104)
-                .background(.yellowChord, in: Circle())
-                .accessibilityHidden(true)
+    let animationDuration: Double
+    @State private var isAnimating = false
 
-            Text("RaChord")
-                .font(.custom("Outfit-Bold", size: 48, relativeTo: .largeTitle))
-                .foregroundStyle(.primary)
-                .accessibilityAddTraits(.isHeader)
-        }
-        .padding(28)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 28))
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
+    var body: some View {
+        ZStack {
             Image("RaBackground")
                 .resizable()
                 .scaledToFill()
                 .ignoresSafeArea()
-                .accessibilityHidden(true)
+
+            VStack(spacing: -220) {
+                // Arrive depuis le HAUT de l'écran (-500 pt -> 0 pt)
+                Image(.logoFBlcChord)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 420, height: 450)
+                    .offset(y: isAnimating ? 0 : -500)
+                    .opacity(isAnimating ? 1.0 : 0.0)
+                    .accessibilityHidden(true)
+
+                // Arrive depuis le BAS de l'écran (+500 pt -> 0 pt)
+                Image(.raChordTitle)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 420, height: 450)
+                    .offset(y: isAnimating ? 0 : 500)
+                    .opacity(isAnimating ? 1.0 : 0.0)
+                    .accessibilityLabel("RaChord")
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .offset(y: -15)
+        }
+        .onAppear {
+            withAnimation(.spring(duration: animationDuration, bounce: 0.2)) {
+                isAnimating = true
+            }
         }
     }
 }
 
-#Preview("Splash RaChord") {
-    RaChordSplashView()
-}
-
-#Preview("Lancement RaChord") {
+#Preview {
     RaChordLaunchView()
-        .modelContainer(for: [LibraryModel.self, Music.self, Artist.self, SongComment.self], inMemory: true)
 }
