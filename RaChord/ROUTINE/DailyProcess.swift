@@ -1,38 +1,32 @@
-//
-//  DailyProcess.swift
-//  RaChord
-//
-//  Created by apprenant05 on 09/12/2026.
-//
-
 import Foundation
+import SwiftUI
 import SwiftData
-
-
-// MARK: Partage Model
+import Observation
 
 enum WorkflowStep: String, Codable {
     case selectMusic
+    case commentMusic
     case preferences
     case recommendations
     case completed
 }
 
 struct DailyProcess: Codable {
+
     var date: Date
     var currentStep: WorkflowStep
-    var selectedMusicIDs: [UUID]
+    var sharedMusicIDs: [Int]
     var preferences: Preferences
-    var recommendations: [Recommendation]
-
+    var receivedMusicIDs: [Int]
     var isCompleted: Bool
 }
 
-
 struct Recommendation: Codable, Identifiable {
+
     var id: Int {
         iTunesID
     }
+
     var iTunesID: Int
     var comment: String
     var people: String
@@ -40,5 +34,28 @@ struct Recommendation: Codable, Identifiable {
 
 
 
+@MainActor
+@Observable
+final class DailyProcessViewModel {
 
+    var currentStep: WorkflowStep = .selectMusic
 
+    func goToNextStep() {
+        switch currentStep {
+        case .selectMusic:
+            currentStep = .commentMusic
+
+        case .commentMusic:
+            currentStep = .preferences
+
+        case .preferences:
+            currentStep = .recommendations
+
+        case .recommendations:
+            currentStep = .completed
+
+        case .completed:
+            break
+        }
+    }
+}

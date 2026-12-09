@@ -284,6 +284,7 @@ struct EnviesView: View {
                 vm.reset()
             }
         }
+        .navigationBarBackButtonHidden(true)
     } // fin body
     
     

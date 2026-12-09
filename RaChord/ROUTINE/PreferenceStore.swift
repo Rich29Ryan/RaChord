@@ -5,16 +5,22 @@
 //  Created by apprenant05 on 07/12/2026.
 //
 
+import Foundation
 import SwiftUI
 import Combine
-
-
-// MARK : Preference Storage
-import SwiftUI
+import SwiftData
 import Observation
 
-import SwiftUI
-import Observation
+
+
+struct Preferences: Codable {
+    var humeur: Mood
+    var moment: Moment
+    var energie: Energy
+    var decouverte: Curiosity
+    var genres: [Genres]
+}
+
 
 @MainActor
 @Observable

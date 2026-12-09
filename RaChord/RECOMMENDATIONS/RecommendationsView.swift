@@ -191,6 +191,7 @@ struct RecommendationsView: View {
                 isAppearing = false
             }
             .navigationBarTitleDisplayMode(.inline)
+            .navigationBarBackButtonHidden(true)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text("Pour toi")

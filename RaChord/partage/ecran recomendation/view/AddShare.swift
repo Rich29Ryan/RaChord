@@ -3,12 +3,12 @@ import SwiftUI
 import SwiftData
 
 struct AddShare: View {
-    let onFinish: () -> Void
-
     @Environment(\.modelContext) private var modelContext
+    
+    let onFinish: () -> Void
+    var manager: ManageSongChoose
 
     @State private var viewModel = AddShareViewModel()
-    @State private var manager = ManageSongChoose()
     @State private var searchText = ""
 
     @Query(sort: \Music.titre)
@@ -82,27 +82,32 @@ struct AddShare: View {
                     }
                 }
 
-                NavigationLink {
-                    commentView(manager: manager, onFinish: onFinish)
+                Button {
+                    saveSharedMusics()
+                    onFinish()
                 } label: {
-                    Text("PARTAGER")
-                        .foregroundStyle(.white)
-                        .bold()
-                        .padding(20)
-                        .background(
-                            .purpleChord,
-                            in: RoundedRectangle(cornerRadius: 30)
-                        )
+                    HStack{
+                        Text("PARTAGER")
+                            
+                        Text("\(manager.songChooseNow.count)/3")
+                                   .font(.caption)
+                    }
+                    .foregroundStyle(.white)
+                    .bold()
+                    .padding(20)
+                    .background(
+                        .purpleChord,
+                        in: RoundedRectangle(cornerRadius: 30)
+                    )
                 }
                 .disabled(manager.songChooseNow.count < 3)
-                .opacity(
-                    manager.songChooseNow.count >= 3 ? 1.0 : 0.0
-                )
+                .opacity(manager.songChooseNow.count >= 3 ? 1.0 : 0.0)
             }
         }
         .task(id: searchText) {
             await viewModel.searchITunes(searchText)
         }
+        
     }
 
     func loadMusics() {
@@ -122,11 +127,44 @@ struct AddShare: View {
             print("Erreur SwiftData : \(error)")
         }
     }
+
+
+//MARK: Fonctions
+
+private func saveSharedMusics() {
+    for song in manager.songChooseNow {
+
+        let music = song.toMusic()
+
+        let entry = LibraryModel(
+            trackId: song.trackId,
+            addedDate: Int(Date().timeIntervalSince1970),
+            category: [.shared],
+            music: [music]
+        )
+
+        modelContext.insert(entry)
+    }
+
+    do {
+        try modelContext.save()
+        print("Les 3 morceaux partagés ont été enregistrés.")
+    } catch {
+        print("Erreur SwiftData : \(error)")
+    }
 }
 
+
+} // fin Struct
+
+
+//MARK: Preview
 #Preview {
     NavigationStack {
-        AddShare(onFinish: {})
+        AddShare(
+            onFinish: {},
+            manager: ManageSongChoose()
+        )
     }
         .modelContainer(
             for: [Music.self, Artist.self, SongComment.self],

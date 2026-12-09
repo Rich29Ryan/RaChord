@@ -15,24 +15,44 @@ struct PartageView: View {
     
     @Environment(\.modelContext) private var modelContext
     @Environment(PreferencesStore.self) var preferencesStore
-
+    @State private var process = DailyProcessViewModel()
     @Query private var libraries: [LibraryModel]
+
     
+    @State private var manager = ManageSongChoose()
+
+    var currentStep: WorkflowStep = .selectMusic
     
     
     var body: some View {
+        NavigationStack {
+            Group {
+                switch process.currentStep {
 
-        VStack {
-            if preferencesStore.preferences != nil {
-                    Text("Préférences chargées")
-                } else {
-                    Text("Aucune préférence enregistrée")
+                case .selectMusic:
+                    AddShare(
+                        onFinish: {
+                            process.goToNextStep()
+                        },
+                        manager: manager
+                    )
+
+                case .commentMusic:
+                    Text("Commentaires")
+
+                case .preferences:
+                    Text("Préférences")
+
+                case .recommendations:
+                    Text("Recommandations")
+
+                case .completed:
+                    Text("Récapitulatif")
                 }
             }
-        
-        
-        
-        } // Body
+            .navigationBarBackButtonHidden(true)
+        }
+    }
 
     }
 
