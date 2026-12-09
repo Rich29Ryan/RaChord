@@ -1,3 +1,11 @@
+//
+//  RaChordOnbor.swift
+//  RaChord
+//
+//  Created by Apprenant 106 on 04/12/2026.
+//
+
+
 import SwiftUI
 
 /// Affiche l’onboarding au premier lancement, puis laisse la main à l’application.
