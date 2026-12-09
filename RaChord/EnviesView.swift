@@ -371,4 +371,9 @@ struct EnviesView: View {
             .environment(RecommendationsViewModel())
             .environment(PreferencesStore())
     }
+    .environment(AppSession())
+    .environment(RecommendationsViewModel())
+    .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
 }
+
+

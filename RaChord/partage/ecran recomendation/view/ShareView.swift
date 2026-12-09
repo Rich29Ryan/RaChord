@@ -8,6 +8,8 @@
 import SwiftUI
 import SwiftData
 
+struct ShareView: View {
+    @Environment(AppSession.self) private var session
 struct shareView: View {
     
     var onFinish: () -> Void
@@ -64,5 +66,9 @@ struct shareView: View {
 }
 
 #Preview {
-    shareView(onFinish: {})        .modelContainer(for: [Music.self, Artist.self, SongComment.self], inMemory: true)
+    shareView(onFinish: {})       
+    .modelContainer(for: [Music.self, Artist.self, SongComment.self], inMemory: true)
+    .environment(AppSession())
+    .environment(RecommendationsViewModel())
+    
 }

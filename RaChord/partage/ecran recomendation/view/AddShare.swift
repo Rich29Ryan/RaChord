@@ -1,3 +1,12 @@
+//
+//  AddShare.swift
+//  RaChord
+//
+//  Created by Apprenant 106 on 30/11/2026.
+//
+
+
+
 
 import SwiftUI
 import SwiftData
@@ -11,16 +20,8 @@ struct AddShare: View {
     @State private var viewModel = AddShareViewModel()
     @State private var searchText = ""
 
-    @Query(sort: \Music.titre)
-    private var music: [Music]
-
-    @Query(sort: \Artist.nameArist)
-    private var artist: [Artist]
-
-    var filteredMusic: [Music] {
-        music.filter {
-            $0.titre.localizedCaseInsensitiveContains(searchText)
-        }
+    private var canShare: Bool {
+        manager.songChooseNow.count >= 3
     }
 
     var body: some View {
@@ -166,8 +167,7 @@ private func saveSharedMusics() {
             manager: ManageSongChoose()
         )
     }
-        .modelContainer(
-            for: [Music.self, Artist.self, SongComment.self],
-            inMemory: true
-        )
+    .environment(AppSession())
+    .environment(RecommendationsViewModel())
+    .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
 }
