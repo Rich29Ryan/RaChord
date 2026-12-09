@@ -11,13 +11,13 @@ import SwiftData
 @main
 struct RaChordApp: App {
     
-    @StateObject private var preferencesStore =
-          PreferencesStore()
+    @State private var preferencesStore = PreferencesStore()
+
     
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environmentObject(preferencesStore)
+                .environment(preferencesStore)
 
         }
         .modelContainer(for: [LibraryModel.self, Music.self, Artist.self, SongComment.self])

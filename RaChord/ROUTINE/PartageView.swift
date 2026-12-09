@@ -6,60 +6,17 @@
 //
 
 import SwiftUI
-
-
-// MARK: Partage Model
-
-enum WorkflowStep: String, Codable {
-    case selectMusic
-    case preferences
-    case recommendations
-    case completed
-}
-
-struct DailyProcess: Codable {
-    var date: Date
-    var currentStep: WorkflowStep
-    var selectedMusicIDs: [UUID]
-    var preferences: Preferences
-    var recommendations: [Recommendation]
-
-    var isCompleted: Bool
-}
-
-struct Preferences: Codable {
-    var humeur: Mood
-    var moment: Moment
-    var energie: Energy
-    var decouverte: Curiosity
-    var genres: [Genres]
-}
-
-//@AppStorage("userPreferences") private var savedPreferences = "[]"
-
-
-struct Recommendation: Codable, Identifiable {
-    var id: Int {
-        iTunesID
-    }
-    var iTunesID: Int
-    var comment: String
-    var people: String
-}
-
-
-//MARK: PartageVM
-
-
+import SwiftData
 
 
 //MARK: PartageView
 
 struct PartageView: View {
     
-    @EnvironmentObject var preferencesStore: PreferencesStore
+    @Environment(\.modelContext) private var modelContext
+    @Environment(PreferencesStore.self) var preferencesStore
 
-    
+    @Query private var libraries: [LibraryModel]
     
     
     
@@ -83,8 +40,9 @@ struct PartageView: View {
 
 //MARK: Preview
 #Preview {
-    PartageView()
-        .environmentObject(PreferencesStore())
+    PartageView()             .environment(PreferencesStore())
+
+  
 
 }
 
@@ -103,3 +61,4 @@ struct PartageView: View {
 //
 //// Lors de la validation :
 //preferencesStore.save(preferences)
+//@AppStorage("userPreferences") private var savedPreferences = "[]"

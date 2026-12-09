@@ -10,31 +10,56 @@ import Combine
 
 
 // MARK : Preference Storage
+import SwiftUI
+import Observation
+
+import SwiftUI
+import Observation
+
 @MainActor
-final class PreferencesStore: ObservableObject {
+@Observable
+final class PreferencesStore {
 
-    @AppStorage("userPreferences")
-    private var savedPreferences: Data = Data()
+    private let storageKey = "userPreferences"
 
-    @Published var preferences: Preferences?
+    var preferences: Preferences?
 
     init() {
         load()
     }
 
-    func load() {
-        preferences = try? JSONDecoder().decode(
-            Preferences.self,
-            from: savedPreferences
-        )
-    }
+    // MARK: - Load
 
-    func save(_ newPreferences: Preferences) {
-        guard let data = try? JSONEncoder().encode(newPreferences) else {
+    func load() {
+        guard let data = UserDefaults.standard.data(
+            forKey: storageKey
+        ) else {
+            preferences = nil
             return
         }
 
-        savedPreferences = data
+        preferences = try? JSONDecoder().decode(
+            Preferences.self,
+            from: data
+        )
+    }
+
+    // MARK: - Save
+
+    func save(_ newPreferences: Preferences) {
+
+        guard let data = try? JSONEncoder().encode(
+            newPreferences
+        ) else {
+            return
+        }
+
+        UserDefaults.standard.set(data, forKey: storageKey)
+
         preferences = newPreferences
     }
 }
+
+    
+    
+    

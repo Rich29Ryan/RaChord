@@ -9,6 +9,8 @@ import SwiftUI
 import SwiftData
 import Observation
 
+
+//MARK: EnvieViewModel
 @Observable
 @MainActor
 final class EnviesViewModel {
@@ -17,6 +19,32 @@ final class EnviesViewModel {
     var energie = 0.5
     var decouverte = 0.5
     var genres: Set<Genres> = [.electro]
+    
+    
+    // Selected Preferences
+
+    private var selectedMood: Mood {
+        let moods = Mood.allCases
+        return moods[clampedIndex(from: humeur, count: moods.count)]
+    }
+
+    private var selectedMoment: Moment {
+        let moments = Moment.allCases
+        return moments[clampedIndex(from: moment, count: moments.count)]
+    }
+
+    private var selectedEnergy: Energy {
+        let energies = Energy.allCases
+        let index = energie * Double(max(energies.count - 1, 0))
+        return energies[clampedIndex(from: index, count: energies.count)]
+    }
+
+    private var selectedCuriosity: Curiosity {
+        let curiosities = Curiosity.allCases
+        let index = decouverte * Double(max(curiosities.count - 1, 0))
+        return curiosities[clampedIndex(from: index, count: curiosities.count)]
+    }
+    
     
     var isLoading = false
     var errorMessage: String?
@@ -61,17 +89,60 @@ final class EnviesViewModel {
         navigateToRecommendations = false
     }
     
+    // Sauvegarde les preférences dans l'application pour les fois suivantes et pour revenir plus tard
+    func savePreferences(to store: PreferencesStore) {
+
+        let newPreferences = Preferences(
+            humeur: selectedMood,
+            moment: selectedMoment,
+            energie: selectedEnergy,
+            decouverte: selectedCuriosity,
+            genres: Array(genres)
+        )
+
+        store.save(newPreferences)
+    }
+
+    
+    func loadPreferences(from store: PreferencesStore) {
+
+        guard let savedPreferences = store.preferences else {
+            return
+        }
+
+        // Humeur
+        humeur = Double(
+            Mood.allCases.firstIndex(of: savedPreferences.humeur) ?? 0
+        )
+
+        // Moment
+        moment = Double(
+            Moment.allCases.firstIndex(of: savedPreferences.moment) ?? 0
+        )
+
+        // Énergie
+        let energyIndex = Energy.allCases.firstIndex(
+            of: savedPreferences.energie
+        ) ?? 0
+
+        energie = Double(energyIndex) /
+            Double(max(Energy.allCases.count - 1, 1))
+
+        // Découverte
+        let curiosityIndex = Curiosity.allCases.firstIndex(
+            of: savedPreferences.decouverte
+        ) ?? 0
+
+        decouverte = Double(curiosityIndex) /
+            Double(max(Curiosity.allCases.count - 1, 1))
+
+        // Genres
+        genres = Set(savedPreferences.genres)
+    }
+    
+    
     // MARK: - Recherche iTunes avec secours local
     private func fetchOrFallbackMusics() async -> [Music] {
-        let moods: [Mood] = [.happy, .sad, .angry, .neutral]
-        let selectedMood = moods[clampedIndex(from: humeur, count: moods.count)]
-        
-        let moments = Moment.allCases
-        let selectedMoment = moments[clampedIndex(from: moment, count: moments.count)]
-        
-        let energies = Energy.allCases
-        let energyIndex = Int((energie * Double(max(energies.count - 1, 0))).rounded())
-        let selectedEnergy = energies[clampedIndex(from: Double(energyIndex), count: energies.count)]
         
         // Construction de la recherche iTunes à partir des genres sélectionnés
         let searchQuery = genres.isEmpty
@@ -137,12 +208,26 @@ final class EnviesViewModel {
     }
 }
 
+
+
+
+
+
+//MARK: Struct
 struct EnviesView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(RecommendationsViewModel.self) private var recommendationsVM
+    @Environment(PreferencesStore.self) var preferencesStore
     
     @State private var vm = EnviesViewModel()
     
+    
+    
+    
+    
+    
+    
+//MARK: Body
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -165,6 +250,9 @@ struct EnviesView: View {
                 
                 PrimaryButton(title: vm.isLoading ? "Recherche sur iTunes..." : "Recevoir 3 reco !") {
                     Task {
+                        
+                        vm.savePreferences(to: preferencesStore)
+
                         await vm.recevoirRecos(
                             recommendationsVM: recommendationsVM,
                             context: modelContext
@@ -185,6 +273,9 @@ struct EnviesView: View {
             .padding()
         }
         .background(Color(.systemGroupedBackground))
+        .onAppear {
+            vm.loadPreferences(from: preferencesStore)
+        }
         .navigationDestination(isPresented: $vm.navigateToRecommendations) {
             RecommendationsView(viewModel: recommendationsVM)
         }
@@ -193,7 +284,12 @@ struct EnviesView: View {
                 vm.reset()
             }
         }
-    }
+    } // fin body
+    
+    
+    
+    
+    //MARK: Variables
     
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -211,11 +307,13 @@ struct EnviesView: View {
             Slider(value: $vm.humeur, in: 0...3, step: 1)
                 .tint(.purpleChord)
             HStack {
-                Image(.happy).resizable().frame(width: 20, height: 20)
+                Image(.coolChord).resizable().frame(width: 20, height: 20)
                 Spacer()
-                Image(.sad).resizable().frame(width: 20, height: 20)
+                Image(.happyChord).resizable().frame(width: 20, height: 20)
                 Spacer()
-                Image(.angry).resizable().frame(width: 20, height: 20)
+                                Image(.seriousChord).resizable().frame(width: 20, height: 20)
+                Spacer()
+                Image(.sadChord).resizable().frame(width: 20, height: 20)
             }
         }
     }
@@ -225,11 +323,12 @@ struct EnviesView: View {
             Slider(value: $vm.moment, in: 0...2, step: 1)
                 .tint(.purpleChord)
             HStack {
-                Image(systemName: "sunrise.fill")
+                Image(.sunsetChord).resizable().frame(width: 25, height: 25)
                 Spacer()
-                Image(systemName: "sun.max.fill")
+                Image(.sunChord).resizable().frame(width: 20, height: 20)
                 Spacer()
-                Image(systemName: "moon.stars.fill")
+                Image(.nightChord).resizable().frame(width: 20, height: 20)
+                
             }
             .font(.title2)
         }
@@ -262,10 +361,13 @@ struct EnviesView: View {
     }
 }
 
+
+// MARK: Preview
 #Preview {
     NavigationStack {
         EnviesView()
             .modelContainer(for: [LibraryModel.self], inMemory: true)
             .environment(RecommendationsViewModel())
+            .environment(PreferencesStore())
     }
 }
