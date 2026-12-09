@@ -12,10 +12,8 @@ import SwiftData
 struct RaChordApp: App {
     @State private var session = AppSession()
     @State private var recommendationsVM = RecommendationsViewModel()
-    @StateObject private var preferencesStore = PreferencesStore()
-    
     @State private var preferencesStore = PreferencesStore()
-
+    
     
     var body: some Scene {
         WindowGroup {

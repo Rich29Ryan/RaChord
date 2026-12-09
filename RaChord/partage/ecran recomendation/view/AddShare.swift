@@ -123,7 +123,7 @@ struct AddShare: View {
         do {
             try modelContext.save()
             print("Sauvegarde réussie !")
-            print("Nombre de musiques : \(music.count)")
+            print("Nombre de musiques : \(musics.count)")
         } catch {
             print("Erreur SwiftData : \(error)")
         }

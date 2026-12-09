@@ -1,5 +1,5 @@
 //
-//  shareView.swift
+//  ShareView.swift
 //  RaChord
 //
 //  Created by Apprenant 106 on 30/11/2026.
@@ -10,7 +10,6 @@ import SwiftData
 
 struct ShareView: View {
     @Environment(AppSession.self) private var session
-struct shareView: View {
     
     var onFinish: () -> Void
     
@@ -62,11 +61,11 @@ struct shareView: View {
         }
         
         
-    }
-}
+    } // Body
+} // Struct
 
 #Preview {
-    shareView(onFinish: {})       
+    ShareView(onFinish: {})
     .modelContainer(for: [Music.self, Artist.self, SongComment.self], inMemory: true)
     .environment(AppSession())
     .environment(RecommendationsViewModel())
