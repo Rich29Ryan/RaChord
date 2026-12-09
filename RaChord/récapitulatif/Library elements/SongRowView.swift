@@ -11,7 +11,16 @@ struct SongRowView: View {
     let morceau: LibraryViewModel.DisplayedLibraryItem
     var body: some View {
         HStack{
-            AsyncImage(url: morceau.songDetails.artworkUrl100 ?? URL(string:""))
+            AsyncImage(url: morceau.songDetails.artworkUrl100) { image in
+                image
+                    .resizable()
+                    .scaledToFill()
+            } placeholder: {
+                Color.gray.opacity(0.2)
+            }
+            .frame(width: 100, height: 100)
+            .clipped()
+
             VStack{
                 Text(morceau.songDetails.trackName)
                     .font(.title2)
@@ -20,7 +29,10 @@ struct SongRowView: View {
                     .font(.headline)
                     .font(.custom("outfit-Bold", size: 15))
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

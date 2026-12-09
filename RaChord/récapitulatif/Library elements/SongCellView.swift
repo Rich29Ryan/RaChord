@@ -10,9 +10,17 @@ import SwiftUI
 struct SongCellView: View {
     let morceau: LibraryViewModel.DisplayedLibraryItem
     var body: some View {
-        HStack{
-            AsyncImage(url: morceau.songDetails.artworkUrl100 ?? URL(string:""))
-            VStack(alignment: .leading){
+        VStack{
+            AsyncImage(url: morceau.songDetails.artworkUrl100) { image in
+                image
+                    .resizable()
+                    .scaledToFill()
+            } placeholder: {
+                Color.gray.opacity(0.2)
+            }
+            .frame(width: 100, height: 100)
+            .clipped()
+            VStack {
                 Text(morceau.songDetails.trackName)
                     .font(.title2)
                     .font(.custom("outfit-Bold", size: 25))
@@ -20,7 +28,11 @@ struct SongCellView: View {
                     .font(.headline)
                     .font(.custom("outfit-Bold", size: 12))
             }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
         }
+        .frame(maxWidth: .infinity)
     }
 }
 

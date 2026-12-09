@@ -187,19 +187,6 @@ struct RecommendationsView: View {
                 isAppearing = false
             }
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text("Pour toi")
-                        .font(.custom("Outfit-Bold", size: 38))
-                        .foregroundStyle(Color(.redChord))
-                }
-            }
-        }
-            .onDisappear {
-                vm.stopAndClearPlayer()
-                isAppearing = false
-            }
-            .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
             .toolbar {
                 ToolbarItem(placement: .principal) {

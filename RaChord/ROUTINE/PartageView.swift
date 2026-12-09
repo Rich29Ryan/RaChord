@@ -12,58 +12,37 @@ import SwiftData
 //MARK: PartageView
 
 struct PartageView: View {
-    
-    @Environment(\.modelContext) private var modelContext
-    @Environment(PreferencesStore.self) var preferencesStore
     @State private var process = DailyProcessViewModel()
-    @Query private var libraries: [LibraryModel]
-
-    
     @State private var manager = ManageSongChoose()
 
-    var currentStep: WorkflowStep = .selectMusic
-    
-    
     var body: some View {
-        NavigationStack {
-            Group {
-                switch process.currentStep {
-
-                case .selectMusic:
-                    AddShare(
-                        onFinish: {
-                            process.goToNextStep()
-                        },
-                        manager: manager
-                    )
-
-                case .commentMusic:
-                    Text("Commentaires")
-
-                case .preferences:
-                    Text("Préférences")
-
-                case .recommendations:
-                    Text("Recommandations")
-
-                case .completed:
-                    Text("Récapitulatif")
-                }
+        Group {
+            switch process.currentStep {
+            case .selectMusic:
+                AddShare(onFinish: process.goToNextStep, manager: manager)
+            case .commentMusic:
+                CommentView(manager: manager)
+            case .preferences:
+                EnviesView()
+            case .recommendations:
+                RecommendationsView()
+            case .completed:
+                RecapView()
             }
-            .navigationBarBackButtonHidden(true)
         }
+        .navigationBarBackButtonHidden(true)
     }
-
-    }
-
-
+}
 
 //MARK: Preview
 #Preview {
-    PartageView()             .environment(PreferencesStore())
-
-  
-
+    NavigationStack {
+        PartageView()
+    }
+    .environment(AppSession())
+    .environment(PreferencesStore())
+    .environment(RecommendationsViewModel())
+    .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
 }
 
 

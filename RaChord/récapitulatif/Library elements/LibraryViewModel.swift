@@ -6,50 +6,53 @@
 //
 
 import Foundation
-import SwiftUI
 import SwiftData
 
-// @query LibraryModel
-
-@Observable
-class LibraryViewModel { //sert à récuperer les infos qui vont s'afficher dans le tableau récap
+struct LibraryViewModel {
     struct DisplayedLibraryItem: Identifiable {
-        let id = UUID()
-        let libraryInfo : LibraryModel
-        let songDetails : ITunesSong
-        // on appelle les var présentes dans musicLibrary pour pouvoir les réutiliser dans LibraryView
-    }
-    
-    var displayItems : [DisplayedLibraryItem] = [] //correspond aux chansons qui ont été envoyées reçues et favorites
-    var selectedCategoryFilter: Category? = nil // permet de retenir en mémoire quel bouton du filtre à été sélectionné par user, il commence vide.
-    var filteredItems : [DisplayedLibraryItem] {
-        guard let activeFilter = selectedCategoryFilter
-                else {
-            return displayItems
+        struct ID: Hashable {
+            let entryID: PersistentIdentifier
+            let position: Int
         }
-        return displayItems.filter { morceau in morceau.libraryInfo.hasCategory(activeFilter)
-            // si activefilter contient une categorie selectionnée alors afiicher, else afficher displayItems qui est un tableau vide
-        }
+
+        let id: ID
+        let libraryInfo: LibraryModel
+        let songDetails: ITunesSong
     }
-    func groupedItems(for filter: Int) -> [String: [DisplayedLibraryItem]] {
-        var itemsToGroup = filteredItems
+
+    func groupedItems(
+        from libraries: [LibraryModel],
+        for filter: Int
+    ) -> [Date: [DisplayedLibraryItem]] {
+        let category: Category?
         switch filter {
-        case 2 :
-            itemsToGroup = filteredItems.filter {
-                $0.libraryInfo.hasCategory(.received)}
-            case 3 :
-            itemsToGroup = filteredItems.filter {
-                $0.libraryInfo.hasCategory(.shared)}
-                    case 4 :
-                    itemsToGroup = filteredItems.filter {
-                        $0.libraryInfo.hasCategory(.favorite)}
-        default: break
+        case 2: category = .received
+        case 3: category = .shared
+        case 4: category = .favorite
+        default: category = nil
         }
-        return Dictionary(grouping: itemsToGroup) {
-            morceau in // propriété calculée;
-            return String(morceau.libraryInfo.addedDate)
-            //pour chaque chanson filtrée ajoutée à la même date, afficher celle-ci à l'aide d'un string
+
+        let entries = category.map { category in
+            libraries.filter { $0.hasCategory(category) }
+        } ?? libraries
+
+        let items = entries.flatMap { entry in
+            entry.music.enumerated().map { position, music in
+                DisplayedLibraryItem(
+                    id: .init(entryID: entry.persistentModelID, position: position),
+                    libraryInfo: entry,
+                    songDetails: music.toITunesSong(
+                        trackId: entry.music.count == 1 ? entry.trackId : nil,
+                        previewUrl: music.previewUrl.flatMap { URL(string: $0) }
+                    )
+                )
+            }
+        }
+
+        let calendar = Calendar.current
+        return Dictionary(grouping: items) { item in
+            let date = Date(timeIntervalSince1970: TimeInterval(item.libraryInfo.addedDate))
+            return calendar.startOfDay(for: date)
         }
     }
-    //filtre pour picker
 }

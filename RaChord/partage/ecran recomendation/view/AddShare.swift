@@ -12,8 +12,6 @@ import SwiftUI
 import SwiftData
 
 struct AddShare: View {
-    @Environment(\.modelContext) private var modelContext
-    
     let onFinish: () -> Void
     var manager: ManageSongChoose
 
@@ -84,7 +82,6 @@ struct AddShare: View {
                 }
 
                 Button {
-                    saveSharedMusics()
                     onFinish()
                 } label: {
                     HStack{
@@ -110,51 +107,6 @@ struct AddShare: View {
         }
         
     }
-
-    func loadMusics() {
-        let musics = makeBaseMusics()
-
-        print("Musiques à ajouter : \(musics.count)")
-
-        for song in musics {
-            modelContext.insert(song)
-        }
-
-        do {
-            try modelContext.save()
-            print("Sauvegarde réussie !")
-            print("Nombre de musiques : \(musics.count)")
-        } catch {
-            print("Erreur SwiftData : \(error)")
-        }
-    }
-
-
-//MARK: Fonctions
-
-private func saveSharedMusics() {
-    for song in manager.songChooseNow {
-
-        let music = song.toMusic()
-
-        let entry = LibraryModel(
-            trackId: song.trackId,
-            addedDate: Int(Date().timeIntervalSince1970),
-            category: [.shared],
-            music: [music]
-        )
-
-        modelContext.insert(entry)
-    }
-
-    do {
-        try modelContext.save()
-        print("Les 3 morceaux partagés ont été enregistrés.")
-    } catch {
-        print("Erreur SwiftData : \(error)")
-    }
-}
-
 
 } // fin Struct
 

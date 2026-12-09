@@ -9,64 +9,43 @@ import SwiftUI
 import SwiftData
 
 struct ShareView: View {
-    @Environment(AppSession.self) private var session
-    
     var onFinish: () -> Void
     
     @State private var showPartage = false
-    @State private var showLibrary = false
     
 
     var body: some View {
-        NavigationStack{
-            VStack {
-                
-                Text("Choisis  et reçois tes reco du jour")
-                    .font(.title2)
-                    .fontWeight(.bold)
+        VStack {
+            Text("Choisis  et reçois tes reco du jour")
+                .font(.title2)
+                .fontWeight(.bold)
+                .padding()
+
+            Button {
+                showPartage = true
+            } label: {
+                Text("C'est parti")
+                    .foregroundStyle(.white)
                     .padding()
-                
-                
-                Button {
-                    showPartage = true
-                } label: {
-                    Text("C'est parti")
-                        .foregroundStyle(.white)
-                        .padding()
-                        .background(
-                            .purpleChord,
-                            in: RoundedRectangle(cornerRadius: 100)
-                        )
-                }
-                
-                
-                Button {
-                    onFinish()
-                    showLibrary = true
-                } label: {
-                    Text("Plus tard")
-                        .foregroundStyle(.purpleChord)
-                        .underline()
-                }
-                
-                
-            } // fin Vstack
-            .navigationDestination(isPresented: $showPartage) {
-                PartageView()
+                    .background(.purpleChord, in: RoundedRectangle(cornerRadius: 100))
             }
-            .navigationDestination(isPresented: $showLibrary) {
-                LibraryView()
-            }
-            
+
+            Button("Plus tard", action: onFinish)
+                .foregroundStyle(.purpleChord)
+                .underline()
         }
-        
-        
+        .navigationDestination(isPresented: $showPartage) {
+            PartageView()
+        }
     } // Body
 } // Struct
 
 #Preview {
-    ShareView(onFinish: {})
-    .modelContainer(for: [Music.self, Artist.self, SongComment.self], inMemory: true)
+    NavigationStack {
+        ShareView(onFinish: {})
+    }
+    .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
+    .environment(PreferencesStore())
     .environment(AppSession())
     .environment(RecommendationsViewModel())
     

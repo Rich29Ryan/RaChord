@@ -6,79 +6,101 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct LibraryView: View {
     @State private var isShowingRecap = false
-    @State private var vm = LibraryViewModel() // connecter View à VM
-    let columns = [
-        GridItem(.flexible()),
-        GridItem(.flexible()),
-        GridItem(.flexible())
+    @Query(sort: \LibraryModel.addedDate, order: .reverse) private var libraries: [LibraryModel]
+    private let vm = LibraryViewModel()
+    private let columns = [
+        GridItem(.flexible(minimum: 0), spacing: 8, alignment: .topLeading),
+        GridItem(.flexible(minimum: 0), alignment: .topLeading)
     ]
+
     @State private var isGridView = false
     @State private var selectedFilter = 1
+
     var body: some View {
-        ZStack{
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Historique")
+                .foregroundStyle(.redChord)
+                .font(.custom("Outfit-Bold", size: 40))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal)
+
+            HStack {
+                Spacer()
+                Button {
+                    withAnimation(.snappy) {
+                        isGridView = true
+                    }
+                } label: {
+                    Image(systemName: "square.grid.2x2")
+                }
+                .foregroundStyle(isGridView ? .redChord : .white)
+                Button {
+                    withAnimation(.snappy) {
+                        isGridView = false
+                    }
+                } label: {
+                    Image(systemName: "list.star")
+                }
+                .foregroundStyle(isGridView ? .white : .redChord)
+            }
+            .padding(.horizontal)
+
+            filterPicker
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+
+            libraryPage(for: selectedFilter)
+        }
+        .padding(.top)
+        .background {
             Image("RaBackground")
                 .resizable()
-            
                 .ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 30){
-                Text("Historique")
-                    .padding()
-                    .foregroundStyle(.redChord)
-                    .font(.custom("Outfit-Bold", size: 40))
-                HStack {
-                    Spacer()
-                    Button {
-                        isGridView = true
-                    } label: {
-                        Image(systemName: "square.grid.2x2")
-                    }
-                    .foregroundStyle(isGridView ? .redChord : .white)
-                    Button {
-                        isGridView = false
-                    } label: {
-                        Image(systemName: "list.star")
-                    }
-                    .foregroundStyle(isGridView ? .white : .redChord)
-                }
-                .padding(.trailing)
-                Spacer()
-                Picker(selection: $selectedFilter, label: Text("Picker")) {
-                    Text("Tout").tag(1)
-                    Text("Titres reçus").tag(2)
-                    Text("Titres partagés").tag(3)
-                    Text("Favoris").tag(4)
-                        .font(.custom("Outfit-Light", size: 15))
-                }
-                .pickerStyle(.segmented)
-                ScrollView{
-                    VStack(alignment: .leading, spacing: 20){
-                        ForEach(vm.groupedItems(for: selectedFilter).keys.sorted(), id: \.self) {  date in
-                            Text(date) // permet de créer la boucle qui lit chaque date dans l'ordre
-                            if isGridView {
-                                LazyVGrid(columns: columns, spacing: 15){
-                                    ForEach(vm.groupedItems(for: selectedFilter)[date] ?? [], id: \.id){ morceau in
-                                        SongCellView(morceau: morceau)
-                                        //sécurité dans le cas où le for each ne trouve pas d'éléments à cette date
-                                    }
-                                }
-                            } else {
-                                ForEach(vm.groupedItems(for: selectedFilter)[date] ?? [], id: \.id){ morceau in
-                                    SongRowView(morceau: morceau)
-                                    
-                                }
+        }
+    }
+
+    private var filterPicker: some View {
+        Picker("Filtre", selection: $selectedFilter.animation(.snappy)) {
+            Text("Tout").tag(1)
+            Text("Titres reçus").tag(2)
+            Text("Titres partagés").tag(3)
+            Text("Favoris").tag(4)
+                .font(.custom("Outfit-Light", size: 15))
+        }
+    }
+
+    private func libraryPage(for filter: Int) -> some View {
+        let groups = vm.groupedItems(from: libraries, for: filter)
+
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: 20) {
+                ForEach(groups.keys.sorted(by: >), id: \.self) { date in
+                    Text(date, format: .dateTime.day().month(.wide).year())
+                    if isGridView {
+                        LazyVGrid(columns: columns, alignment: .leading, spacing: 15) {
+                            ForEach(groups[date] ?? []) { morceau in
+                                SongCellView(morceau: morceau)
                             }
+                        }
+                    } else {
+                        ForEach(groups[date] ?? []) { morceau in
+                            SongRowView(morceau: morceau)
+                                .padding(.vertical)
                         }
                     }
                 }
             }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
-//appeler en @query le tableau afin de faire le picker
 
 #Preview {
     LibraryView()
+        .modelContainer(for: [LibraryModel.self, Music.self, Artist.self], inMemory: true)
 }
