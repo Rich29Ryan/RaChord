@@ -22,10 +22,77 @@
                 
                 // Selected Preferences
 
+<<<<<<< HEAD
                 private var selectedMood: Mood {
                     let moods = Mood.allCases
                     return moods[clampedIndex(from: humeur, count: moods.count)]
                 }
+=======
+    private var selectedCuriosity: Curiosity {
+        let curiosities = Curiosity.allCases
+        let index = decouverte * Double(max(curiosities.count - 1, 0))
+        return curiosities[clampedIndex(from: index, count: curiosities.count)]
+    }
+    
+    
+    var isLoading = false
+    var errorMessage: String?
+    var navigateToRecommendations = false
+    
+    private let iTunesService = ITunesService()
+    
+    func recevoirRecos(
+        recommendationsVM: RecommendationsViewModel,
+        context: ModelContext
+    ) async {
+        isLoading = true
+        errorMessage = nil
+        defer { isLoading = false }
+        
+        let threeMusics = await fetchOrFallbackMusics()
+        
+        guard !threeMusics.isEmpty else {
+            errorMessage = "Aucune musique trouvée pour ces critères."
+            return
+        }
+        
+        do {
+            var libraries: [LibraryModel] = []
+            libraries.add(threeMusics, to: .received, context: context)
+            try context.save()
+            
+            recommendationsVM.applyRecommendations(threeMusics)
+            navigateToRecommendations = true
+        } catch {
+            errorMessage = "Erreur : \(error.localizedDescription)"
+        }
+    }
+    
+    func reset() {
+        humeur = 1.0
+        moment = 1.0
+        energie = 0.5
+        decouverte = 0.5
+        genres = [.electro]
+        errorMessage = nil
+        isLoading = false
+        navigateToRecommendations = false
+    }
+    
+    // Sauvegarde les preférences dans l'application pour les fois suivantes et pour revenir plus tard
+    func savePreferences(to store: PreferencesStore) {
+
+        let newPreferences = Preferences(
+            humeur: selectedMood,
+            moment: selectedMoment,
+            energie: selectedEnergy,
+            decouverte: selectedCuriosity,
+            genres: Array(genres)
+        )
+
+        store.save(newPreferences)
+    }
+>>>>>>> main
 
                 private var selectedMoment: Moment {
                     let moments = Moment.allCases

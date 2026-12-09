@@ -182,6 +182,7 @@ struct RecommendationsView: View {
                 isAppearing = true
             }
         }
+<<<<<<< HEAD
         .onDisappear {
             vm.stopAndClearPlayer()
             isAppearing = false
@@ -194,6 +195,8 @@ struct RecommendationsView: View {
                     .foregroundStyle(.redChord)
             }
         }
+=======
+>>>>>>> main
             .onDisappear {
                 vm.stopAndClearPlayer()
                 isAppearing = false
@@ -209,9 +212,11 @@ struct RecommendationsView: View {
             }
         
     }
-
+    
+    // MARK: - Gestes
     private var swipeCardContainer: some View {
         ZStack {
+            // Swipe vers la gauche
             if dragOffset < 0 {
                 Rectangle()
                     .fill(Color.redChord.opacity(0.25 + (0.65 * deleteProgress)))

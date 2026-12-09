@@ -12,15 +12,16 @@ import SwiftData
 //MARK: PartageView
 
 struct PartageView: View {
+<<<<<<< HEAD
     
     @Environment(\.modelContext) private var modelContext
     @Environment(PreferencesStore.self) var preferencesStore
     @Environment(RecommendationsViewModel.self) private var recommendationsVM
+=======
+>>>>>>> main
     @State private var process = DailyProcessViewModel()
-    @Query private var libraries: [LibraryModel]
-
-    
     @State private var manager = ManageSongChoose()
+<<<<<<< HEAD
     
     
     var body: some View {
@@ -65,17 +66,31 @@ struct PartageView: View {
                     
                     
                 }
+=======
+
+    var body: some View {
+        Group {
+            switch process.currentStep {
+            case .selectMusic:
+                AddShare(onFinish: process.goToNextStep, manager: manager)
+            case .commentMusic:
+                CommentView(manager: manager)
+            case .preferences:
+                EnviesView()
+            case .recommendations:
+                RecommendationsView()
+            case .completed:
+                RecapView()
+>>>>>>> main
             }
-            .navigationBarBackButtonHidden(true)
         }
+        .navigationBarBackButtonHidden(true)
     }
-
-    }
-
-
+}
 
 //MARK: Preview
 #Preview {
+<<<<<<< HEAD
     PartageView()
         .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
         .environment(PreferencesStore())
@@ -84,6 +99,16 @@ struct PartageView: View {
 
 
     
+=======
+    NavigationStack {
+        PartageView()
+    }
+    .environment(AppSession())
+    .environment(PreferencesStore())
+    .environment(RecommendationsViewModel())
+    .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
+}
+>>>>>>> main
 
   
 
