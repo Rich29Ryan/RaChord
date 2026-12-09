@@ -20,8 +20,6 @@ struct PartageView: View {
 
     
     @State private var manager = ManageSongChoose()
-
-    var currentStep: WorkflowStep = .selectMusic
     
     
     var body: some View {
@@ -38,7 +36,12 @@ struct PartageView: View {
                     )
 
                 case .commentMusic:
-                    Text("Commentaires")
+                    CommentView(
+                        manager: manager,
+                        onFinish: {
+                            process.goToNextStep()
+                        }
+                    )
 
                 case .preferences:
                     Text("Préférences")

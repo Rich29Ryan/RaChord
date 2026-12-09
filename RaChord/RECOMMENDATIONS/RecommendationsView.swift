@@ -193,18 +193,6 @@ struct RecommendationsView: View {
                     .font(.custom("Outfit-Bold", size: 38))
                     .foregroundStyle(.redChord)
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    withAnimation {                    session.showsDailyShare = false
-                        session.selectedTab = .bibliotheque
-                    }
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(.secondary)
-                }
-                .accessibilityLabel("Terminer et aller à la bibliothèque")
-            }
         }
             .onDisappear {
                 vm.stopAndClearPlayer()

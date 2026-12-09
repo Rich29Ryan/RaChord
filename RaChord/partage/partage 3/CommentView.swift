@@ -2,16 +2,17 @@ import SwiftUI
 import SwiftData
 
 struct CommentView: View {
-    var manager: ManageSongChoose
-
     @Environment(\.modelContext) private var modelContext
+
+    var manager: ManageSongChoose
+    let onFinish: () -> Void
     
     @Query private var savedComments: [SongComment]
 
     @State private var selectedSongId: Int?
     @State private var drafts: [Int: String] = [:]
     @State private var showSaveError = false
-    @State private var navigateToEnvie = false
+
 
     var body: some View {
         ScrollView {
@@ -38,9 +39,6 @@ struct CommentView: View {
                     .font(.custom("Outfit-Bold", size: 40))
                     .foregroundStyle(.redChord)
             }
-        }
-        .navigationDestination(isPresented: $navigateToEnvie) {
-            EnviesView()
         }
         .alert("Enregistrement impossible", isPresented: $showSaveError) {
             Button("OK", role: .cancel) {}
@@ -131,7 +129,7 @@ struct CommentView: View {
             }
 
             try modelContext.save()
-            navigateToEnvie = true
+            onFinish()
         } catch {
             showSaveError = true
         }
