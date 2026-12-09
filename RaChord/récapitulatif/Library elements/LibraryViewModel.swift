@@ -31,8 +31,21 @@ class LibraryViewModel { //sert à récuperer les infos qui vont s'afficher dans
             // si activefilter contient une categorie selectionnée alors afiicher, else afficher displayItems qui est un tableau vide
         }
     }
-    var groupedItems : [String: [DisplayedLibraryItem]] {
-        return Dictionary(grouping: filteredItems) {
+    func groupedItems(for filter: Int) -> [String: [DisplayedLibraryItem]] {
+        var itemsToGroup = filteredItems
+        switch filter {
+        case 2 :
+            itemsToGroup = filteredItems.filter {
+                $0.libraryInfo.hasCategory(.received)}
+            case 3 :
+            itemsToGroup = filteredItems.filter {
+                $0.libraryInfo.hasCategory(.shared)}
+                    case 4 :
+                    itemsToGroup = filteredItems.filter {
+                        $0.libraryInfo.hasCategory(.favorite)}
+        default: break
+        }
+        return Dictionary(grouping: itemsToGroup) {
             morceau in // propriété calculée;
             return String(morceau.libraryInfo.addedDate)
             //pour chaque chanson filtrée ajoutée à la même date, afficher celle-ci à l'aide d'un string
