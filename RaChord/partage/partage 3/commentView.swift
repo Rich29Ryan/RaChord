@@ -129,9 +129,10 @@ struct CommentView: View {
                 }
             }
 
-            try modelContext.save()
+            try manager.saveShare(in: modelContext)
             navigateToEnvie = true
         } catch {
+            modelContext.rollback()
             showSaveError = true
         }
     }

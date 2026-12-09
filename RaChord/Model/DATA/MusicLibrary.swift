@@ -71,26 +71,48 @@ extension Array where Element == LibraryModel {
             return
         }
 
-        // 2. Sinon -> ajoute dans une entrée dédiée .favorite existante
-        if let pureFavIndex = firstIndex(where: {
-            $0.hasCategory(.favorite) && !$0.hasCategory(.shared) && !$0.hasCategory(.received)
-        }) {
-            self[pureFavIndex].music.append(track)
-            self[pureFavIndex].addedDate = addedDate
-            if let trackId {
-                self[pureFavIndex].trackId = trackId
+        add([track], to: .favorite, trackId: trackId, context: context, addedDate: addedDate)
+    }
+
+    mutating func add(
+        _ tracks: [Music],
+        to category: Category,
+        trackId: Int? = nil,
+        context: ModelContext,
+        addedDate: Int = Int(Date().timeIntervalSince1970)
+    ) {
+        guard !tracks.isEmpty else { return }
+
+        switch category {
+        case .favorite:
+            var favoriteIDs = Set(favoriteEntries.flatMap { $0.music.map(\.id) })
+            let newFavorites = tracks.filter { favoriteIDs.insert($0.id).inserted }
+            guard !newFavorites.isEmpty else { return }
+
+            if let entry = first(where: { $0.category == [.favorite] }) {
+                entry.music.append(contentsOf: newFavorites)
+                entry.addedDate = addedDate
+                if let trackId {
+                    entry.trackId = trackId
+                }
+                return
             }
-        } else {
-            // 3. Sinon -> crée une nouvelle entrée .favorite avec le trackId iTunes si disponible
-            let newEntry = LibraryModel(
-                trackId: trackId,
-                addedDate: addedDate,
-                category: [.favorite],
-                music: [track]
-            )
-            context.insert(newEntry)
-            append(newEntry)
+            insertEntry(for: newFavorites, category: category, trackId: trackId, context: context, addedDate: addedDate)
+        case .shared, .received:
+            insertEntry(for: tracks, category: category, trackId: trackId, context: context, addedDate: addedDate)
         }
+    }
+
+    private mutating func insertEntry(
+        for tracks: [Music],
+        category: Category,
+        trackId: Int?,
+        context: ModelContext,
+        addedDate: Int
+    ) {
+        let entry = LibraryModel(trackId: trackId, addedDate: addedDate, category: [category], music: tracks)
+        context.insert(entry)
+        append(entry)
     }
 }
 

@@ -40,7 +40,8 @@ final class EnviesViewModel {
         }
         
         do {
-            context.insert(LibraryModel(category: [.received], music: threeMusics))
+            var libraries: [LibraryModel] = []
+            libraries.add(threeMusics, to: .received, context: context)
             try context.save()
             
             recommendationsVM.applyRecommendations(threeMusics)

@@ -21,6 +21,28 @@ import SwiftUI
 class ManageSongChoose {
     var songchoose: [ITunesSong] = []
     var songChooseNow: [ITunesSong] = []
+    private var savedTrackIDs: Set<Int> = []
+
+    @MainActor
+    func saveShare(in context: ModelContext) throws {
+        let trackIDs = Set(songChooseNow.map(\.trackId))
+        if trackIDs != savedTrackIDs {
+            var addedTrackIDs: Set<Int> = []
+            let tracks = songChooseNow
+                .filter { addedTrackIDs.insert($0.trackId).inserted }
+                .map { song in
+                    let music = song.toMusic()
+                    music.previewUrl = song.previewUrl?.absoluteString
+                    return music
+                }
+
+            var libraries: [LibraryModel] = []
+            libraries.add(tracks, to: .shared, context: context)
+        }
+
+        try context.save()
+        savedTrackIDs = trackIDs
+    }
     
     func AddSongToHistory(songName: String, songCoverUrl: URL, songArtist: String, songAlbum : String, songId: Int, songPreview: URL?) {
         songChooseNow.append(ITunesSong(trackId: songId, trackName: songName, artistName: songArtist, collectionName: songAlbum, artworkUrl100: songCoverUrl, previewUrl: songPreview))
