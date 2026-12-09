@@ -15,6 +15,7 @@ struct PartageView: View {
     
     @Environment(\.modelContext) private var modelContext
     @Environment(PreferencesStore.self) var preferencesStore
+    @Environment(RecommendationsViewModel.self) private var recommendationsVM
     @State private var process = DailyProcessViewModel()
     @Query private var libraries: [LibraryModel]
 
@@ -44,7 +45,11 @@ struct PartageView: View {
                     )
 
                 case .preferences:
-                    Text("Préférences")
+                    EnviesView(
+                        onFinish: {
+                            process.goToNextStep()
+                        }
+                    )
 
                 case .recommendations:
                     Text("Recommandations")
@@ -64,24 +69,10 @@ struct PartageView: View {
 //MARK: Preview
 #Preview {
     PartageView()             .environment(PreferencesStore())
+        .environment(RecommendationsViewModel())
+
+    
 
   
 
 }
-
-
-//
-//DailyProcess    Date, étape actuelle, statut
-//SharedMusic    Titres choisis par l'utilisateur
-//Preferences    Préférences de recommandations
-//ReceivedMusic    Suggestions reçues
-//PartageVM    Gestion du workflow et sauvegarde
-//
-//
-////
-// A mettre dans EnvieView
-//@EnvironmentObject var preferencesStore: PreferencesStore
-//
-//// Lors de la validation :
-//preferencesStore.save(preferences)
-//@AppStorage("userPreferences") private var savedPreferences = "[]"

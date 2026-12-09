@@ -19,7 +19,7 @@ struct RaChordApp: App {
         WindowGroup {
             RaChordLaunchView()
                 .environment(session)
-                .environment(recommendationsVM)
+                .environment(RecommendationsViewModel())
                 .environment(preferencesStore)
                 .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self])
          
