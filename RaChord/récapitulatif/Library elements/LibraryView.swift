@@ -12,7 +12,6 @@ struct LibraryView: View {
     @State private var vm = LibraryViewModel() // connecter View à VM
     let columns = [
         GridItem(.flexible()),
-        GridItem(.flexible()),
         GridItem(.flexible())
     ]
     @State private var isGridView = false

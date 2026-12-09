@@ -17,6 +17,7 @@ class LibraryViewModel { //sert à récuperer les infos qui vont s'afficher dans
         let id = UUID()
         let libraryInfo : LibraryModel
         let songDetails : ITunesSong
+        var shouldShowDailyRecap = false
         // on appelle les var présentes dans musicLibrary pour pouvoir les réutiliser dans LibraryView
     }
     

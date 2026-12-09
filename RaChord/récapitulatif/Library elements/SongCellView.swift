@@ -10,7 +10,7 @@ import SwiftUI
 struct SongCellView: View {
     let morceau: LibraryViewModel.DisplayedLibraryItem
     var body: some View {
-        HStack{
+        VStack{
             AsyncImage(url: morceau.songDetails.artworkUrl100 ?? URL(string:""))
             VStack(alignment: .leading){
                 Text(morceau.songDetails.trackName)
