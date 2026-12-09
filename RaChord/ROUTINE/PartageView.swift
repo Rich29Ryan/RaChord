@@ -76,7 +76,9 @@ struct PartageView: View {
 
 //MARK: Preview
 #Preview {
-    PartageView()             .environment(PreferencesStore())
+    PartageView()
+        .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
+        .environment(PreferencesStore())
         .environment(RecommendationsViewModel())
         .environment(AppSession())
 

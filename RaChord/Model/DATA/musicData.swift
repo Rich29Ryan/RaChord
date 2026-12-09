@@ -72,6 +72,10 @@ class Music {
     var previewUrl: String? = nil
     var trackViewUrl: String? = nil
 
+    @Relationship(inverse: \LibraryModel.music)
+    var libraryEntries: [LibraryModel] = []
+    
+    
     init(titre: String, artist: [Artist], album: String, genre: [Genres], mood: [Mood], moment: [Moment], energie: [Energy], image: String) {
         self.titre = titre
         self.artist = artist
@@ -82,6 +86,8 @@ class Music {
         self.energie = energie
         self.image = image
     }
+
+    
 }
 
 @Model
