@@ -28,6 +28,7 @@ struct PartageView: View {
             Group {
                 switch process.currentStep {
 
+                    
                 case .selectMusic:
                     AddShare(
                         onFinish: {
@@ -52,10 +53,17 @@ struct PartageView: View {
                     )
 
                 case .recommendations:
-                    Text("Recommandations")
-
+                    RecommendationsView(
+                        onFinish: {
+                            process.goToNextStep()
+                        }
+                    )
                 case .completed:
-                    Text("Récapitulatif")
+                    RecapView()
+                    
+                    
+                    
+                    
                 }
             }
             .navigationBarBackButtonHidden(true)
@@ -70,6 +78,8 @@ struct PartageView: View {
 #Preview {
     PartageView()             .environment(PreferencesStore())
         .environment(RecommendationsViewModel())
+        .environment(AppSession())
+
 
     
 

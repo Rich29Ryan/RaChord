@@ -157,6 +157,7 @@ final class RecommendationsViewModel {
         let trimmed = newCommentDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         userComments[currentMusic.id, default: []].append(trimmed)
+        sentText = trimmed
         newCommentDraft = ""
         isCommentSelected = false
     }

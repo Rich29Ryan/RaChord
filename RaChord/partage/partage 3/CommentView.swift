@@ -135,3 +135,46 @@ struct CommentView: View {
         }
     }
 }
+
+
+
+
+#Preview {
+    let previewManager = ManageSongChoose()
+    previewManager.songChooseNow = [
+        ITunesSong(
+            trackId: 101,
+            trackName: "Midnight City",
+            artistName: "M83",
+            collectionName: "Hurry Up, We're Dreaming",
+            artworkUrl100: URL(string: "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/3b/8f/2c/3b8f2c7e-5e7c-1a2b-9c3d-4e5f6a7b8c9d/source/100x100bb.jpg"),
+            previewUrl: nil
+        ),
+        ITunesSong(
+            trackId: 102,
+            trackName: "Blinding Lights",
+            artistName: "The Weeknd",
+            collectionName: "After Hours",
+            artworkUrl100: nil,
+            previewUrl: nil
+        ),
+        ITunesSong(
+            trackId: 103,
+            trackName: "Get Lucky",
+            artistName: "Daft Punk",
+            collectionName: "Random Access Memories",
+            artworkUrl100: nil,
+            previewUrl: nil
+        )
+    ]
+
+    return NavigationStack {
+        CommentView(
+            manager: previewManager,
+            onFinish: {}
+        )
+    }
+    .environment(AppSession())
+    .environment(RecommendationsViewModel())
+    .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
+}

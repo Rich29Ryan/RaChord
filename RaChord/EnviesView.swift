@@ -359,13 +359,13 @@ struct EnviesView: View {
 // MARK: Preview
 #Preview {
     NavigationStack {
-        EnviesView(onFinish: {})            .modelContainer(for: [LibraryModel.self], inMemory: true)
-            .environment(RecommendationsViewModel())
-            .environment(PreferencesStore())
+        EnviesView(onFinish: {})
     }
+    .modelContainer(for: [LibraryModel.self], inMemory: true)
     .environment(AppSession())
+    .environment(PreferencesStore())
     .environment(RecommendationsViewModel())
-    .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
+
 }
 
 
