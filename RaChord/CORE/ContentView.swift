@@ -10,37 +10,26 @@ import SwiftData
 
 struct ContentView: View {
     @Environment(AppSession.self) private var session
+    var initialTab: TabBar.Onglet = .bibliotheque
 
     var body: some View {
-        @Bindable var bindableSession = session
-
         TabBar()
-            .safeAreaInset(edge: .top, alignment: .trailing) {
-                resetShareButton
+            .onAppear {
+                session.selectedTab = initialTab
+                session.evaluateDailyShare()
+                if session.showsDailyShare {
+                    session.markDailyShareAsShown()
+                }
             }
-            .fullScreenCover(isPresented: $bindableSession.showsDailyShare) {
-                ShareView()
-                    .onAppear(perform: session.markDailyShareAsShown)
-            }
-            .onAppear(perform: session.evaluateDailyShare)
     }
 
-    private var resetShareButton: some View {
-        Button(action: session.resetDailyShare) {
-            Image(systemName: "arrow.counterclockwise")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .frame(width: 44, height: 44)
-        }
-        .buttonStyle(.plain)
-        .padding(.trailing, 8)
-        .accessibilityLabel("Réinitialiser le partage quotidien")
-    }
+   
 }
 
 #Preview {
     ContentView()
         .environment(AppSession())
         .environment(RecommendationsViewModel())
+        .environmentObject(PreferencesStore())
         .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
 }

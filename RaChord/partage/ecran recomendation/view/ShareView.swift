@@ -12,35 +12,38 @@ struct ShareView: View {
     @Environment(AppSession.self) private var session
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 16) {
-                Text("Choisis et reçois tes reco du jour")
-                    .font(.title2.bold())
-                    .multilineTextAlignment(.center)
+        VStack(spacing: 16) {
+            Text("Choisis et reçois tes reco du jour")
+                .font(.title2.bold())
+                .multilineTextAlignment(.center)
 
-                NavigationLink {
-                    AddShare()
-                } label: {
-                    Text("C'est parti")
-                        .foregroundStyle(.white)
-                        .padding()
-                        .background(.purpleChord, in: .capsule)
-                }
-
-                Button("Plus tard") {
-                    session.showsDailyShare = false
-                }
-                .foregroundStyle(.purpleChord)
-                .underline()
+            NavigationLink {
+                AddShare()
+            } label: {
+                Text("C'est parti")
+                    .foregroundStyle(.white)
+                    .padding()
+                    .background(.purpleChord, in: .capsule)
             }
-            .padding()
+
+            Button("Plus tard") {
+                withAnimation {
+                    session.showsDailyShare = false
+                    session.selectedTab = .bibliotheque
+                }
+            }
+            .foregroundStyle(.purpleChord)
+            .underline()
         }
+        .padding()
     }
 }
 
 #Preview {
-    ShareView()
-        .environment(AppSession())
-        .environment(RecommendationsViewModel())
-        .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
+    NavigationStack {
+        ShareView()
+    }
+    .environment(AppSession())
+    .environment(RecommendationsViewModel())
+    .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
 }

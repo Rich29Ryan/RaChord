@@ -8,30 +8,35 @@
 import SwiftUI
 
 struct TabBar: View {
-    init() {
-        UITabBar.appearance().unselectedItemTintColor = UIColor(named: "yellowChord")
+    enum Onglet: Hashable {
+        case bibliotheque, profil, notifications, partage
     }
 
+    @Environment(AppSession.self) private var session
+    @State private var partagePath = NavigationPath()
+    
     var body: some View {
-        TabView {
-            Tab("Bibliothèque", systemImage: "music.note.square.stack") {
+        @Bindable var bindableSession = session
+
+        TabView(selection: $bindableSession.selectedTab) {
+            Tab("Bibliothèque", systemImage: "music.note.square.stack", value: Onglet.bibliotheque) {
                 NavigationStack {
                     LibraryView()
                 }
             }
-            Tab("Profil", systemImage: "person") {
+            Tab("Profil", systemImage: "person", value: Onglet.profil) {
                 NavigationStack {
                     ProfilView()
                 }
             }
-            Tab("Notifications", systemImage: "bell") {
+            Tab("Notifications", systemImage: "bell", value: Onglet.notifications) {
                 NavigationStack {
                     NotifView()
                 }
             }
-            Tab("Partage", systemImage: "arrow.left.arrow.right") {
+            Tab("Partage", systemImage: "arrow.left.arrow.right", value: Onglet.partage) {
                 NavigationStack {
-                    PartageView()
+                    ShareView()
                 }
             }
         }
@@ -41,5 +46,5 @@ struct TabBar: View {
 
 #Preview {
     TabBar()
+        .environment(AppSession())
 }
-

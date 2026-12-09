@@ -16,7 +16,7 @@ struct RaChordApp: App {
     
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RaChordLaunchView()
                 .environment(session)
                 .environment(recommendationsVM)
                 .environmentObject(preferencesStore)

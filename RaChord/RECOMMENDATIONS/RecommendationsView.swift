@@ -206,7 +206,9 @@ struct RecommendationsView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    session.showsDailyShare = false
+                    withAnimation {                    session.showsDailyShare = false
+                        session.selectedTab = .bibliotheque
+                    }
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.title2)
