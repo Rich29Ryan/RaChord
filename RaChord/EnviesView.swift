@@ -69,9 +69,9 @@ final class EnviesViewModel {
         }
 
         do {
-            context.insert(
-                LibraryModel(category: [.received], music: threeMusics)
-            )
+            for music in threeMusics {
+                context.addToLibrary(music, as: .received)
+            }
 
             try context.save()
 

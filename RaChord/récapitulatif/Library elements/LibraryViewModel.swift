@@ -17,6 +17,7 @@ struct LibraryViewModel {
 
         let id: ID
         let libraryInfo: LibraryModel
+        let music: Music
         let songDetails: ITunesSong
     }
 
@@ -41,8 +42,9 @@ struct LibraryViewModel {
                 DisplayedLibraryItem(
                     id: .init(entryID: entry.persistentModelID, position: position),
                     libraryInfo: entry,
+                    music: music,
                     songDetails: music.toITunesSong(
-                        trackId: entry.music.count == 1 ? entry.trackId : nil,
+                        trackId: entry.trackId,
                         previewUrl: music.previewUrl.flatMap { URL(string: $0) }
                     )
                 )

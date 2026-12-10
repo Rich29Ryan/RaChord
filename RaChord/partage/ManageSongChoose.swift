@@ -42,8 +42,9 @@ class ManageSongChoose {
                     return music
                 }
 
-            var libraries: [LibraryModel] = []
-            libraries.add(tracks, to: .shared, context: context)
+            for track in tracks {
+                context.addToLibrary(track, as: .shared)
+            }
         }
 
         try context.save()

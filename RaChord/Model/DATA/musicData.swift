@@ -71,6 +71,7 @@ class Music {
     var image: String
     var previewUrl: String? = nil
     var trackViewUrl: String? = nil
+    var trackId: Int? = nil
 
     @Relationship(inverse: \LibraryModel.music)
     var libraryEntries: [LibraryModel] = []

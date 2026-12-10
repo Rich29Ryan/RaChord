@@ -8,12 +8,6 @@
 import SwiftUI
 import SwiftData
 
-
-//MARK: PartageView
-
-import SwiftUI
-import SwiftData
-
 struct PartageView: View {
     @Environment(RecommendationsViewModel.self) private var recommendationsVM
     @Environment(\.scenePhase) private var scenePhase
@@ -59,12 +53,15 @@ struct PartageView: View {
         guard process.currentStep == .recommendations || process.currentStep == .completed else { return }
 
         let startOfDay = Int(Calendar.current.startOfDay(for: .now).timeIntervalSince1970)
-        let todayReceived = libraries
-            .filter { $0.hasCategory(.received) && $0.addedDate >= startOfDay }
-            .max { $0.addedDate < $1.addedDate }
 
-        if let entry = todayReceived, !entry.music.isEmpty {
-            recommendationsVM.applyRecommendations(entry.music)
+        let todayMusics = libraries
+            .filter { $0.hasCategory(.received) && $0.addedDate >= startOfDay }
+            .sorted { $0.addedDate > $1.addedDate }
+            .flatMap(\.music)
+            .prefix(3)
+
+        if !todayMusics.isEmpty {
+            recommendationsVM.applyRecommendations(Array(todayMusics))
         }
     }
 }

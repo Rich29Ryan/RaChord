@@ -8,6 +8,8 @@ import SwiftUI
 import SwiftData
 
 struct LibraryView: View {
+    @Environment(\.modelContext) private var modelContext
+
     @Query(sort: \LibraryModel.addedDate, order: .reverse) private var libraries: [LibraryModel]
     private let vm = LibraryViewModel()
     
@@ -22,16 +24,7 @@ struct LibraryView: View {
     private let filters: [(tag: Int, title: String)] = [
         (1, "Tout"), (2, "Reçus"), (3, "Partagés"), (4, "Favoris")
     ]
-    
-    // Clés des titres en favoris (pour afficher le cœur)
-    private var favoriteKeys: Set<String> {
-        Set(
-            libraries
-                .filter { $0.hasCategory(.favorite) }
-                .flatMap(\.music)
-                .map { key(title: $0.titre, artist: $0.artist.first?.nameArist ?? "") }
-        )
-    }
+   
     
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -186,12 +179,16 @@ struct LibraryView: View {
     }
 
     private func isFavorite(_ item: LibraryViewModel.DisplayedLibraryItem) -> Bool {
-        favoriteKeys.contains(key(title: item.songDetails.trackName, artist: item.songDetails.artistName))
+        item.libraryInfo.hasCategory(.favorite)
     }
 
-    private func key(title: String, artist: String) -> String {
-        "\(title.lowercased())|\(artist.lowercased())"
+    private func toggleFavorite(_ item: LibraryViewModel.DisplayedLibraryItem) {
+        withAnimation(.snappy) {
+            modelContext.toggleFavorite(item.music)
+        }
     }
+    
+    
 }   // ← fermeture de la struct LibraryView
 
 

@@ -12,9 +12,10 @@ struct SongRowView: View {
 
     private var label: String {
         let info = morceau.libraryInfo
-        if info.hasCategory(.shared) { return "Titre partagé" }
-        if info.hasCategory(.received) { return "Titre reçu" }
-        return "Favori"
+        var parts: [String] = []
+        if info.hasCategory(.shared) { parts.append("Titre partagé") }
+        if info.hasCategory(.received) { parts.append("Titre reçu") }
+        return parts.isEmpty ? "Favori" : parts.joined(separator: " · ")
     }
 
     var body: some View {

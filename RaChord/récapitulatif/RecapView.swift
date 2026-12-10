@@ -10,7 +10,11 @@ struct RecapView: View {
     @State private var animateItems = false
 
     private var sharedSongs: [Music] {
-        storedSongs.first { $0.hasCategory(.shared) }?.music ?? []
+        let startOfDay = Int(Calendar.current.startOfDay(for: .now).timeIntervalSince1970)
+        return storedSongs
+            .filter { $0.hasCategory(.shared) && $0.addedDate >= startOfDay }
+            .reversed()
+            .flatMap(\.music)
     }
 
     // Les titres supprimés ne sont plus affichés

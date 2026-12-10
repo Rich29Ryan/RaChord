@@ -11,7 +11,7 @@ import SwiftData
 extension Music {
     /// Convertit un `Music` vers un `ITunesSong` pour l'extrait audio ou la recherche iTunes.
     func toITunesSong(trackId: Int? = nil, previewUrl: URL? = nil) -> ITunesSong {
-        let resolvedID = trackId ?? abs(titre.hashValue ^ (artist.first?.nameArist.hashValue ?? 0))
+        let resolvedID = trackId ?? self.libraryId
         return ITunesSong(
             trackId: resolvedID,
             trackName: titre,

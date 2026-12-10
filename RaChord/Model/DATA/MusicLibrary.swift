@@ -4,15 +4,14 @@
 //
 //  Created by apprenant05 on 02/12/2026.
 //
-
 import Foundation
 import SwiftData
 
 @Model
-final class LibraryModel { //changer en LibraryModel
-    @Attribute(.unique) var trackId: Int? // id iTunes
+final class LibraryModel {
+    @Attribute(.unique) var trackId: Int?   // id iTunes (ou id stable de secours)
     var addedDate: Int
-    var category: [Category]? // choix enum plutot que des booléens
+    var category: [Category]?
     var music: [Music]
 
     init(
@@ -42,8 +41,86 @@ enum Category: String, CaseIterable, Codable {
     case received = "Reçu"
 }
 
-// MARK: - FAVORIS PAR CATÉGORIE (.favorite)
+// MARK: - Identifiant d'une chanson dans la bibliothèque
 
+extension Music {
+    /// Id iTunes si connu, sinon un id négatif STABLE calculé depuis titre + artiste.
+    /// (`hashValue` ne convient pas : il change à chaque lancement.)
+    var libraryId: Int {
+        if let trackId { return trackId }
+        let text = "\(titre.lowercased())|\(artist.first?.nameArist.lowercased() ?? "")"
+        var hash: UInt64 = 5381
+        for byte in text.utf8 { hash = (hash &* 33) &+ UInt64(byte) }
+        return -Int(hash & 0x7FFF_FFFF_FFFF)
+    }
+}
+
+// MARK: - Point d'entrée unique pour modifier la bibliothèque
+
+extension ModelContext {
+
+    func libraryEntry(for music: Music) -> LibraryModel? {
+        let id: Int? = music.libraryId
+        var descriptor = FetchDescriptor<LibraryModel>(
+            predicate: #Predicate<LibraryModel> { $0.trackId == id }
+        )
+        descriptor.fetchLimit = 1
+        return try? fetch(descriptor).first
+    }
+
+    /// Ajoute une catégorie à la chanson (crée l'entrée si elle n'existe pas).
+    @discardableResult
+    func addToLibrary(
+        _ music: Music,
+        as category: Category,
+        date: Int = Int(Date().timeIntervalSince1970)
+    ) -> LibraryModel {
+        if let entry = libraryEntry(for: music) {
+            if !entry.hasCategory(category) {
+                entry.category = (entry.category ?? []) + [category]
+            }
+            // Un nouveau partage / une nouvelle réception remonte la chanson à aujourd'hui
+            if category != .favorite {
+                entry.addedDate = date
+            }
+            if entry.music.first?.previewUrl == nil, let url = music.previewUrl {
+                entry.music.first?.previewUrl = url
+            }
+            return entry
+        }
+
+        let entry = LibraryModel(
+            trackId: music.libraryId,
+            addedDate: date,
+            category: [category],
+            music: [music]
+        )
+        insert(entry)
+        return entry
+    }
+
+    /// Retire une catégorie. L'entrée est supprimée quand il ne lui en reste aucune.
+    func removeFromLibrary(_ music: Music, category: Category) {
+        guard let entry = libraryEntry(for: music) else { return }
+        entry.category?.removeAll { $0 == category }
+        if entry.category?.isEmpty ?? true {
+            delete(entry)
+        }
+    }
+
+    func toggleFavorite(_ music: Music) {
+        if libraryEntry(for: music)?.hasCategory(.favorite) == true {
+            removeFromLibrary(music, category: .favorite)
+        } else {
+            addToLibrary(music, as: .favorite)
+        }
+        try? save()
+    }
+    
+    
+}
+
+// MARK: - Compatibilité avec RecommendationsViewModel
 
 extension Array where Element == LibraryModel {
     var favoriteEntries: [LibraryModel] {
@@ -51,68 +128,12 @@ extension Array where Element == LibraryModel {
     }
 
     func containsFavoriteMusic(_ track: Music) -> Bool {
-        favoriteEntries.contains { $0.contains(track) }
+        let id = track.libraryId
+        return contains { $0.hasCategory(.favorite) && $0.trackId == id }
     }
 
-    mutating func toggleFavorite(
-        _ track: Music,
-        trackId: Int? = nil,
-        context: ModelContext,
-        addedDate: Int = Int(Date().timeIntervalSince1970)
-    ) {
-        // 1. Déjà en favoris -> retire le morceau de l'entrée .favorite
-        if let favIndex = firstIndex(where: { $0.hasCategory(.favorite) && $0.contains(track) }) {
-            self[favIndex].music.removeAll { $0.id == track.id }
-
-            if self[favIndex].music.isEmpty {
-                let emptyEntry = remove(at: favIndex)
-                context.delete(emptyEntry)
-            }
-            return
-        }
-
-        add([track], to: .favorite, trackId: trackId, context: context, addedDate: addedDate)
-    }
-
-    mutating func add(
-        _ tracks: [Music],
-        to category: Category,
-        trackId: Int? = nil,
-        context: ModelContext,
-        addedDate: Int = Int(Date().timeIntervalSince1970)
-    ) {
-        guard !tracks.isEmpty else { return }
-
-        switch category {
-        case .favorite:
-            var favoriteIDs = Set(favoriteEntries.flatMap { $0.music.map(\.id) })
-            let newFavorites = tracks.filter { favoriteIDs.insert($0.id).inserted }
-            guard !newFavorites.isEmpty else { return }
-
-            if let entry = first(where: { $0.category == [.favorite] }) {
-                entry.music.append(contentsOf: newFavorites)
-                entry.addedDate = addedDate
-                if let trackId {
-                    entry.trackId = trackId
-                }
-                return
-            }
-            insertEntry(for: newFavorites, category: category, trackId: trackId, context: context, addedDate: addedDate)
-        case .shared, .received:
-            insertEntry(for: tracks, category: category, trackId: trackId, context: context, addedDate: addedDate)
-        }
-    }
-
-    private mutating func insertEntry(
-        for tracks: [Music],
-        category: Category,
-        trackId: Int?,
-        context: ModelContext,
-        addedDate: Int
-    ) {
-        let entry = LibraryModel(trackId: trackId, addedDate: addedDate, category: [category], music: tracks)
-        context.insert(entry)
-        append(entry)
+    func toggleFavorite(_ track: Music, context: ModelContext) {
+        context.toggleFavorite(track)
     }
 }
 
