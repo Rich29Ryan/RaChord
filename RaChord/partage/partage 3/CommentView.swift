@@ -1,17 +1,17 @@
+
 import SwiftUI
 import SwiftData
 
 struct CommentView: View {
     var manager: ManageSongChoose
+    let onFinish: () -> Void
 
     @Environment(\.modelContext) private var modelContext
-    
     @Query private var savedComments: [SongComment]
 
     @State private var selectedSongId: Int?
     @State private var drafts: [Int: String] = [:]
     @State private var showSaveError = false
-    @State private var navigateToEnvie = false
 
     var body: some View {
         ScrollView {
@@ -38,9 +38,6 @@ struct CommentView: View {
                     .foregroundStyle(.redChord)
             }
         }
-        .navigationDestination(isPresented: $navigateToEnvie) {
-            EnviesView(, onFinish: <#() -> Void#>)
-        }
         .alert("Enregistrement impossible", isPresented: $showSaveError) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -53,7 +50,9 @@ struct CommentView: View {
         VStack(spacing: 8) {
             Button {
                 withAnimation(.snappy) {
-                    selectedSongId = selectedSongId == song.trackId ? nil : song.trackId
+                    selectedSongId = selectedSongId == song.trackId
+                        ? nil
+                        : song.trackId
                 }
             } label: {
                 songCardView(
@@ -81,7 +80,10 @@ struct CommentView: View {
                 )
                 .lineLimit(3...6)
                 .padding(15)
-                .background(.gray.opacity(0.1), in: RoundedRectangle(cornerRadius: 15))
+                .background(
+                    .gray.opacity(0.1),
+                    in: RoundedRectangle(cornerRadius: 15)
+                )
             }
         }
         .padding(.vertical, 4)
@@ -102,21 +104,29 @@ struct CommentView: View {
             savedComments.map { ($0.trackId, $0.text) },
             uniquingKeysWith: { _, latest in latest }
         )
-        for song in manager.songChooseNow where drafts[song.trackId] == nil {
+
+        for song in manager.songChooseNow
+        where drafts[song.trackId] == nil {
             drafts[song.trackId] = commentsByTrackId[song.trackId] ?? ""
         }
     }
 
     private func saveComments() {
-        let selectedTrackIds = Set(manager.songChooseNow.map(\.trackId))
+        let selectedTrackIds = Set(
+            manager.songChooseNow.map(\.trackId)
+        )
+
         let existingByTrackId = Dictionary(
             savedComments.map { ($0.trackId, $0) },
             uniquingKeysWith: { _, latest in latest }
         )
 
         do {
-            for (trackId, draft) in drafts where selectedTrackIds.contains(trackId) {
-                let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+            for (trackId, draft) in drafts
+            where selectedTrackIds.contains(trackId) {
+                let text = draft.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                )
 
                 if let existing = existingByTrackId[trackId] {
                     if text.isEmpty {
@@ -125,13 +135,17 @@ struct CommentView: View {
                         existing.text = text
                     }
                 } else if !text.isEmpty {
-                    modelContext.insert(SongComment(trackId: trackId, text: text))
+                    modelContext.insert(
+                        SongComment(trackId: trackId, text: text)
+                    )
                 }
             }
 
             try modelContext.save()
-            navigateToEnvie = true
+            onFinish()
+
         } catch {
+            print("Erreur sauvegarde commentaires :", error)
             showSaveError = true
         }
     }
