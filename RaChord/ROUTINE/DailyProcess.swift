@@ -79,3 +79,16 @@ final class DailyProcessViewModel {
         return step
     }
 }
+
+
+#if DEBUG
+enum DebugReset {
+    static func dailyProcess() {
+        ["dailyProcessStep", "dailyProcessDate",
+         "dailySelectedSongs", "dailySelectedSongsDate",
+         "lastDailyShareShownAt"].forEach {
+            UserDefaults.standard.removeObject(forKey: $0)
+        }
+    }
+}
+#endif

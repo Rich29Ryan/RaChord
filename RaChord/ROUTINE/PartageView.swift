@@ -67,6 +67,10 @@ struct PartageView: View {
 }
 
 #Preview {
+    #if DEBUG
+    let _ = DebugReset.dailyProcess()
+    #endif
+
     NavigationStack {
         PartageView()
     }
