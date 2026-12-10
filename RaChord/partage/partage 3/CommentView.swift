@@ -39,7 +39,7 @@ struct CommentView: View {
             }
         }
         .navigationDestination(isPresented: $navigateToEnvie) {
-            EnviesView()
+            EnviesView(, onFinish: <#() -> Void#>)
         }
         .alert("Enregistrement impossible", isPresented: $showSaveError) {
             Button("OK", role: .cancel) {}
