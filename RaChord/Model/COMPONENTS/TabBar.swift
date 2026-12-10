@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct TabBar: View {
     enum Onglet: Hashable {
@@ -50,4 +51,7 @@ struct TabBar: View {
 #Preview {
     TabBar()
         .environment(AppSession())
+        .environment(RecommendationsViewModel())
+        .environment(PreferencesStore())
+        .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
 }

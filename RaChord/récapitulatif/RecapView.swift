@@ -3,7 +3,11 @@ import SwiftData
 
 struct RecapView: View {
     @State var recommendationsVM: RecommendationsViewModel
-    @Query private var storedSongs: [LibraryModel]
+    @Query(sort: \LibraryModel.addedDate, order: .reverse) private var storedSongs: [LibraryModel]
+
+    private var sharedSongs: [Music] {
+        storedSongs.first { $0.hasCategory(.shared) }?.music ?? []
+    }
     @State private var vm = RecapViewModel()
     @State private var animateItems = false
     
@@ -71,14 +75,13 @@ struct RecapView: View {
                             .offset(y: animateItems ? 0 : 20)
                             .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(0.1), value: animateItems)
                         
-                        ForEach(0..<vm.cards.count, id: \.self) { index in
-                            let card = vm.cards[index]
+                        ForEach(Array(sharedSongs.enumerated()), id: \.element.id) { index, song in
                             
                             HStack {
                                 if index % 2 != 0 { Spacer() }
                                 
                                 VStack(alignment: .leading, spacing: 8) {
-                                    AsyncImage(url: card.song.artworkUrl100) { image in
+                                    AsyncImage(url: URL(string: song.image)) { image in
                                         image
                                             .resizable()
                                             .aspectRatio(contentMode: .fill)
@@ -88,21 +91,18 @@ struct RecapView: View {
                                     }
                                     .frame(width: 140, height: 140)
                                     .clipShape(RoundedRectangle(cornerRadius: 16))
-                                    .saturation(card.isRejected ? 0.0 : 1.0)
-                                    .opacity(card.isRejected ? 0.4 : 1.0)
                                     
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(card.song.trackName)
+                                        Text(song.titre)
                                             .font(.custom("Outfit-Bold", size: 16))
                                             .foregroundStyle(.white)
                                             .lineLimit(1)
                                         
-                                        Text(card.song.artistName)
+                                        Text(song.artist.first?.nameArist ?? "Artiste inconnu")
                                             .font(.custom("Outfit-Regular", size: 13))
                                             .foregroundStyle(.white.opacity(0.6))
                                             .lineLimit(1)
                                     }
-                                    .opacity(card.isRejected ? 0.4 : 1.0)
                                 }
                                 .frame(width: 140)
                                 .opacity(animateItems ? 1 : 0)
@@ -150,4 +150,5 @@ struct RecapView: View {
     NavigationStack {
         RecapView(recommendationsVM: RecommendationsViewModel())
     }
+    .modelContainer(for: [LibraryModel.self], inMemory: true)
 }
