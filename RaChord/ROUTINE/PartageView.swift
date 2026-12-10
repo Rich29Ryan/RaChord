@@ -12,6 +12,7 @@ import SwiftData
 //MARK: PartageView
 
 struct PartageView: View {
+    @Environment(RecommendationsViewModel.self) private var recommendationsVM
     @State private var process = DailyProcessViewModel()
     @State private var manager = ManageSongChoose()
 
@@ -25,9 +26,9 @@ struct PartageView: View {
             case .preferences:
                 EnviesView()
             case .recommendations:
-                RecommendationsView()
+                RecommendationsView(viewModel: recommendationsVM)
             case .completed:
-                RecapView()
+                RecapView(recommendationsVM: recommendationsVM)
             }
         }
         .navigationBarBackButtonHidden(true)

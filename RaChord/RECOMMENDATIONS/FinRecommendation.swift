@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct FinRecommendation: View {
     var hasSeenRecapToday: Bool {
@@ -14,6 +15,7 @@ struct FinRecommendation: View {
         }
         return Calendar.current.isDateInToday(lastSeenDate)
     }
+    let recommendationsVM: RecommendationsViewModel
     var people: String = "Jeanne"
     var onBack: (() -> Void)? = nil
     @State private var isSelected = false
@@ -34,8 +36,11 @@ struct FinRecommendation: View {
                     .multilineTextAlignment(.center)
 
                     NavigationLink {
-                        hasSeenRecapToday ?
-                        AnyView(LibraryView()) : AnyView(RecapView())
+                        if hasSeenRecapToday {
+                            LibraryView()
+                        } else {
+                            RecapView(recommendationsVM: recommendationsVM)
+                        }
                     } label: {
                         Text(hasSeenRecapToday ? "En attendant, tu peux retrouver tous tes titres dans l'historique !" : "En attendant, tu peux retrouver tes titres préférés dans le Récap !")
                             .font(.subheadline.bold())
@@ -56,6 +61,7 @@ struct FinRecommendation: View {
 
 #Preview {
     NavigationStack{
-        FinRecommendation()
+        FinRecommendation(recommendationsVM: RecommendationsViewModel())
     }
+    .modelContainer(for: [LibraryModel.self], inMemory: true)
 }

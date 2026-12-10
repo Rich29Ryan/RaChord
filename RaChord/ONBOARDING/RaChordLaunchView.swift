@@ -105,6 +105,8 @@ private struct RaChordSplashView: View {
 
 #Preview {
     RaChordLaunchView()
+        .environment(AppSession())
         .environment(RecommendationsViewModel())
-        .modelContainer(for: [LibraryModel.self], inMemory: true)
+        .environment(PreferencesStore())
+        .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
 }

@@ -72,7 +72,7 @@ struct RecommendationsView: View {
                 
                 // Ecran swipe
                 if vm.isFinished {
-                    FinRecommendation(people: vm.people) {
+                    FinRecommendation(recommendationsVM: vm, people: vm.people) {
                         dragOffset = 0
                         vm.applyRecommendations(RecommendationsViewModel.defaultMusics(), peopleName: vm.people)
                     }

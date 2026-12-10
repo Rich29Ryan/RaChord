@@ -44,7 +44,8 @@ class ManageSongChoose {
         savedTrackIDs = trackIDs
     }
     
-    func AddSongToHistory(songName: String, songCoverUrl: URL, songArtist: String, songAlbum : String, songId: Int, songPreview: URL?) {
+    func AddSongToHistory(songName: String, songCoverUrl: URL?, songArtist: String, songAlbum : String, songId: Int, songPreview: URL?) {
+        guard songChooseNow.count < 3, !songChooseNow.contains(where: { $0.trackId == songId }) else { return }
         songChooseNow.append(ITunesSong(trackId: songId, trackName: songName, artistName: songArtist, collectionName: songAlbum, artworkUrl100: songCoverUrl, previewUrl: songPreview))
     }
     func DeletesSongToHistory(songId: Int) {

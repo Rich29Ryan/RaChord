@@ -88,8 +88,14 @@ struct LibraryView: View {
                         }
                     } else {
                         ForEach(groups[date] ?? []) { morceau in
-                            SongRowView(morceau: morceau)
-                                .padding(.vertical)
+                            VStack(spacing: 0) {
+                                SongRowView(morceau: morceau)
+                                    .padding(.vertical, 12)
+                                
+                                Divider()
+                                    .background(Color.white.opacity(0.3))
+                                    .padding(.horizontal)
+                            }
                         }
                     }
                 }

@@ -77,13 +77,9 @@ struct songCardView: View {
                             songId: songId
                         )
                     } else {
-                        guard let coverURL = URL(string: coverSong) else {
-                            return
-                        }
-
                         manager.AddSongToHistory(
                             songName: songName,
-                            songCoverUrl: coverURL,
+                            songCoverUrl: coverSong.isEmpty ? nil : URL(string: coverSong),
                             songArtist: songArtist,
                             songAlbum: album,
                             songId: songId,
@@ -102,6 +98,7 @@ struct songCardView: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .disabled(!isSelect && manager.songChooseNow.count >= 3)
             }
         }
         .padding(15)

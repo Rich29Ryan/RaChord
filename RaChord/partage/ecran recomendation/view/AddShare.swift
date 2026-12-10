@@ -17,6 +17,7 @@ struct AddShare: View {
 
     @State private var viewModel = AddShareViewModel()
     @State private var searchText = ""
+    @State private var searchRetry = 0
 
     private var canShare: Bool {
         manager.songChooseNow.count >= 3
@@ -59,6 +60,16 @@ struct AddShare: View {
 
                 ScrollView {
                     LazyVStack {
+                        if viewModel.isLoading {
+                            ProgressView("Recherche en cours…")
+                        } else if viewModel.searchError != nil {
+                            Text("La recherche iTunes a échoué.")
+                                .foregroundStyle(.secondary)
+                            Button("Réessayer") {
+                                searchRetry += 1
+                            }
+                        }
+
                         ForEach(viewModel.itunesSongs) { song in
                             songCardView(
                                 coverSong: song.artworkUrl100?.absoluteString ?? "",
@@ -98,11 +109,11 @@ struct AddShare: View {
                         in: RoundedRectangle(cornerRadius: 30)
                     )
                 }
-                .disabled(manager.songChooseNow.count < 3)
-                .opacity(manager.songChooseNow.count >= 3 ? 1.0 : 0.0)
+                .disabled(!canShare)
+                .opacity(canShare ? 1.0 : 0.0)
             }
         }
-        .task(id: searchText) {
+        .task(id: [searchText, String(searchRetry)]) {
             await viewModel.searchITunes(searchText)
         }
         
