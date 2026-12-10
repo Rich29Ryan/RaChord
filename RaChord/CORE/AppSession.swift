@@ -12,8 +12,16 @@ import Observation
 @Observable
 final class AppSession {
     var showsDailyShare = false
-    var selectedTab: TabBar.Onglet = .bibliotheque
-
+    
+    
+    var selectedTab: TabBar.Onglet = .bibliotheque {
+        didSet {
+            print(">>> selectedTab modifié : \(oldValue) → \(selectedTab)")
+            print(Thread.callStackSymbols.joined(separator: "\n"))
+        }
+    }
+    
+    
     @ObservationIgnored
     @AppStorage("lastDailyShareShownAt") private var lastShareShownAt: Double = 0
 

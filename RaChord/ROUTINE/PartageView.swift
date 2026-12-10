@@ -15,9 +15,16 @@ struct PartageView: View {
     @Environment(RecommendationsViewModel.self) private var recommendationsVM
     @State private var process = DailyProcessViewModel()
     @State private var manager = ManageSongChoose()
+    
+    init() {
+        print("PARTAGEVIEW : initialisation")
+    }
 
     var body: some View {
         Group {
+            
+            let _ = print("Étape actuelle :", process.currentStep)
+            
             switch process.currentStep {
             case .selectMusic:
                 AddShare(onFinish: process.goToNextStep, manager: manager)
@@ -26,14 +33,20 @@ struct PartageView: View {
             case .preferences:
                 EnviesView( onFinish: process.goToNextStep)
             case .recommendations:
-                RecommendationsView(viewModel: recommendationsVM)
-
+                RecommendationsView( onFinish: process.goToNextStep)
             case .completed:
-                RecapView(recommendationsVM: recommendationsVM)
+                RecapView()
             }
         }
         .navigationBarBackButtonHidden(true)
+        .onDisappear {
+            print("PARTAGEVIEW : disparition")
+        }
+        .onAppear {
+            print("PARTAGEVIEW : apparition")
+        }
     }
+        
 }
 
 //MARK: Preview
@@ -44,5 +57,6 @@ struct PartageView: View {
     .environment(AppSession())
     .environment(PreferencesStore())
     .environment(RecommendationsViewModel())
+    .environment(RecapViewModel())
     .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
 }

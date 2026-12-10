@@ -15,11 +15,20 @@ struct ContentView: View {
     var body: some View {
         TabBar()
             .onAppear {
-                session.selectedTab = initialTab
+                print(">>> CONTENTVIEW APPARAÎT <<<")
+                print(">>> ONGLET AVANT :", session.selectedTab)
+
+//                session.selectedTab = initialTab
                 session.evaluateDailyShare()
+
+                print(">>> ONGLET APRÈS :", session.selectedTab)
+
                 if session.showsDailyShare {
                     session.markDailyShareAsShown()
                 }
+            }
+            .onDisappear {
+                print("CONTENTVIEW disparaît")
             }
     }
 

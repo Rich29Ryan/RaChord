@@ -72,7 +72,7 @@ struct RecommendationsView: View {
                 
                 // Ecran swipe
                 if vm.isFinished {
-                    FinRecommendation(onFinish: {}, people: vm.people) {
+                    FinRecommendation(onFinish: onFinish, people: vm.people) {
                         dragOffset = 0
                         vm.applyRecommendations(RecommendationsViewModel.defaultMusics(), peopleName: vm.people)
                     }
@@ -178,6 +178,13 @@ struct RecommendationsView: View {
         }
         .onAppear {
             vm.applyDefaultRecommendationsIfNeeded()
+            
+            print("Nombre de titres :", vm.receivedSelections.count)
+               print("Titres :", vm.receivedSelections.map { $0.titre })
+               print("Index actuel :", vm.currentIndex)
+            print("Musique actuelle :", vm.currentMusic.titre)
+            
+            
             withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) {
                 isAppearing = true
             }

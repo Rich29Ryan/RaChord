@@ -11,7 +11,10 @@ import SwiftData
 /// À placer dans le WindowGroup de RaChord à la place de RootView().
 struct RaChordLaunchView: View {
     @Environment(\.modelContext) private var modelContext
-    @State var recommendationsVM = RecommendationsViewModel()
+    @Environment(RecommendationsViewModel.self) private var recommendationsVM
+    @Environment(PreferencesStore.self) private var preferencesStore
+    @Environment(RecapViewModel.self) private var recapVM
+
 
     
     @State private var showsSplash = true
@@ -108,5 +111,6 @@ private struct RaChordSplashView: View {
         .environment(AppSession())
         .environment(RecommendationsViewModel())
         .environment(PreferencesStore())
+        .environment(RecapViewModel())
         .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
 }

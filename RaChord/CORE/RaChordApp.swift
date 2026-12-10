@@ -10,20 +10,22 @@ import SwiftData
 
 @main
 struct RaChordApp: App {
-    @State private var session = AppSession()
-    @State private var recommendationsVM = RecommendationsViewModel()
-    @State private var preferencesStore = PreferencesStore()
-    
-    
+
     var body: some Scene {
         WindowGroup {
             RaChordLaunchView()
-                .environment(session)
+                .environment(AppSession())
                 .environment(RecommendationsViewModel())
-                .environment(preferencesStore)
-                .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self])
-         
-
+                .environment(PreferencesStore())
+                .environment(RecapViewModel())
+                .modelContainer(
+                    for: [
+                        Music.self,
+                        Artist.self,
+                        SongComment.self,
+                        LibraryModel.self
+                    ]
+                )
         }
     }
 }

@@ -2,13 +2,14 @@ import SwiftUI
 import SwiftData
 
 struct RecapView: View {
-    @State var recommendationsVM: RecommendationsViewModel
+    @Environment(RecommendationsViewModel.self) private var RecommendationsVM
+    @Environment(RecapViewModel.self) private var vm
+
     @Query(sort: \LibraryModel.addedDate, order: .reverse) private var storedSongs: [LibraryModel]
 
     private var sharedSongs: [Music] {
         storedSongs.first { $0.hasCategory(.shared) }?.music ?? []
     }
-    @State private var vm = RecapViewModel()
     @State private var animateItems = false
     
     var body: some View {
@@ -138,7 +139,7 @@ struct RecapView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            vm.prepareRecap(from: recommendationsVM)
+            vm.prepareRecap(from: RecommendationsVM)
             UserDefaults.standard.set(Date(), forKey: "lastRecapDate")
             withAnimation {
                 animateItems = true
@@ -147,8 +148,19 @@ struct RecapView: View {
     }
 }
 #Preview {
-    NavigationStack {
-        RecapView(recommendationsVM: RecommendationsViewModel())
-    }
-    .modelContainer(for: [LibraryModel.self], inMemory: true)
+        NavigationStack {
+            RecapView()
+        }
+        .modelContainer(
+            for: [
+                LibraryModel.self,
+                Music.self,
+                Artist.self,
+                SongComment.self
+            ],
+            inMemory: true
+        )
+        .environment(AppSession())
+        .environment(RecommendationsViewModel())
+        .environment(RecapViewModel())
 }
