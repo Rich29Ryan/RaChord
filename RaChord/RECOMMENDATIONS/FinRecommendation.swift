@@ -9,13 +9,9 @@ import SwiftUI
 import SwiftData
 
 struct FinRecommendation: View {
-    var hasSeenRecapToday: Bool {
-        guard let lastSeenDate = UserDefaults.standard.object(forKey: "lastRecapDate") as? Date else {
-            return false
-        }
-        return Calendar.current.isDateInToday(lastSeenDate)
-    }
-    let recommendationsVM: RecommendationsViewModel
+  
+    let onFinish: () -> Void
+
     var people: String = "Jeanne"
     var onBack: (() -> Void)? = nil
     @State private var isSelected = false
@@ -35,14 +31,10 @@ struct FinRecommendation: View {
                     )
                     .multilineTextAlignment(.center)
 
-                    NavigationLink {
-                        if hasSeenRecapToday {
-                            LibraryView()
-                        } else {
-                            RecapView(recommendationsVM: recommendationsVM)
-                        }
+                   Button{
+                       onFinish()
                     } label: {
-                        Text(hasSeenRecapToday ? "En attendant, tu peux retrouver tous tes titres dans l'historique !" : "En attendant, tu peux retrouver tes titres préférés dans le Récap !")
+                        Text("En attendant, tu peux retrouver tes titres du jour dans le Récap !")
                             .font(.subheadline.bold())
                             .multilineTextAlignment(.center)
                             .padding()
@@ -61,7 +53,7 @@ struct FinRecommendation: View {
 
 #Preview {
     NavigationStack{
-        FinRecommendation(recommendationsVM: RecommendationsViewModel())
+        FinRecommendation(onFinish: {})
     }
     .modelContainer(for: [LibraryModel.self], inMemory: true)
 }

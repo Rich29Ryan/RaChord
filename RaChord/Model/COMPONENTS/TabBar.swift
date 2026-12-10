@@ -37,10 +37,7 @@ struct TabBar: View {
             }
             Tab("Partage", systemImage: "arrow.left.arrow.right", value: Onglet.partage) {
                 NavigationStack {
-                    ShareView {
-                        session.showsDailyShare = false
-                        session.selectedTab = .bibliotheque
-                    }
+                   PartageView()
                 }
             }
         }

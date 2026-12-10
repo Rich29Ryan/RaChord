@@ -22,11 +22,12 @@ struct PartageView: View {
             case .selectMusic:
                 AddShare(onFinish: process.goToNextStep, manager: manager)
             case .commentMusic:
-                CommentView(manager: manager)
+                CommentView(manager: manager, onFinish: process.goToNextStep)
             case .preferences:
-                EnviesView()
+                EnviesView( onFinish: process.goToNextStep)
             case .recommendations:
                 RecommendationsView(viewModel: recommendationsVM)
+
             case .completed:
                 RecapView(recommendationsVM: recommendationsVM)
             }
@@ -45,20 +46,3 @@ struct PartageView: View {
     .environment(RecommendationsViewModel())
     .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
 }
-
-
-//
-//DailyProcess    Date, étape actuelle, statut
-//SharedMusic    Titres choisis par l'utilisateur
-//Preferences    Préférences de recommandations
-//ReceivedMusic    Suggestions reçues
-//PartageVM    Gestion du workflow et sauvegarde
-//
-//
-////
-// A mettre dans EnvieView
-//@EnvironmentObject var preferencesStore: PreferencesStore
-//
-//// Lors de la validation :
-//preferencesStore.save(preferences)
-//@AppStorage("userPreferences") private var savedPreferences = "[]"

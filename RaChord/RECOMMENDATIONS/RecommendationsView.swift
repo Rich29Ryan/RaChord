@@ -11,16 +11,16 @@ import SwiftData
 struct RecommendationsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AppSession.self) private var session
+    @Environment(RecommendationsViewModel.self) private var vm
     @Query private var libraries: [LibraryModel]
+    
+    let onFinish: () -> Void
 
-    @State private var vm: RecommendationsViewModel
     @State private var dragOffset: CGFloat = 0
     @State private var audioVM = AudioPreviewModel()
     @State private var isAppearing = false
 
-    init(viewModel: RecommendationsViewModel? = nil) {
-        _vm = State(initialValue: viewModel ?? RecommendationsViewModel())
-    }
+
 
     private let swipeThreshold: CGFloat = 100
 
@@ -72,7 +72,7 @@ struct RecommendationsView: View {
                 
                 // Ecran swipe
                 if vm.isFinished {
-                    FinRecommendation(recommendationsVM: vm, people: vm.people) {
+                    FinRecommendation(onFinish: {}, people: vm.people) {
                         dragOffset = 0
                         vm.applyRecommendations(RecommendationsViewModel.defaultMusics(), peopleName: vm.people)
                     }
@@ -284,7 +284,7 @@ struct RecommendationsView: View {
 // MARK: - Preview
 #Preview {
     NavigationStack {
-        RecommendationsView()
+        RecommendationsView(onFinish: {})
             .environment(AppSession())
             .environment(RecommendationsViewModel())
             .modelContainer(for: [LibraryModel.self, Music.self], inMemory: true)
