@@ -4,35 +4,56 @@
 //
 //  Created by Apprenant 99 on 08/12/2026.
 //
-
 import SwiftUI
 
 struct SongRowView: View {
     let morceau: LibraryViewModel.DisplayedLibraryItem
+    var isFavorite: Bool = false
+
+    private var label: String {
+        let info = morceau.libraryInfo
+        if info.hasCategory(.shared) { return "Titre partagé" }
+        if info.hasCategory(.received) { return "Titre reçu" }
+        return "Favori"
+    }
+
     var body: some View {
-        HStack{
+        HStack(alignment: .center, spacing: 14) {
             AsyncImage(url: morceau.songDetails.artworkUrl100) { image in
-                image
-                    .resizable()
-                    .scaledToFill()
+                image.resizable().scaledToFill()
             } placeholder: {
                 Color.gray.opacity(0.2)
             }
-            .frame(width: 100, height: 100)
-            .clipped()
+            .frame(width: 84, height: 84)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
 
-            VStack{
+            VStack(alignment: .leading, spacing: 3) {
                 Text(morceau.songDetails.trackName)
-                    .font(.title2)
-                    .font(.custom("outfit-Bold", size: 30))
+                    .font(.custom("Outfit-Bold", size: 20))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+
                 Text(morceau.songDetails.artistName)
-                    .font(.headline)
-                    .font(.custom("outfit-Bold", size: 15))
+                    .font(.custom("Outfit-Regular", size: 15))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+
+                Text(label)
+                    .font(.custom("Outfit-Regular", size: 13))
+                    .foregroundStyle(.yellowChord)
+                    .padding(.top, 4)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if isFavorite {
+                Image(systemName: "heart.fill")
+                    .font(.title3)
+                    .foregroundStyle(.yellowChord)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
     }
 }
 
