@@ -33,29 +33,49 @@ struct Recommendation: Codable, Identifiable {
 }
 
 
-
 @MainActor
 @Observable
 final class DailyProcessViewModel {
 
+    private static let stepKey = "dailyProcessStep"
+    private static let dateKey = "dailyProcessDate"
+
     var currentStep: WorkflowStep = .selectMusic
+
+    init() {
+        currentStep = Self.loadStepIfToday() ?? .selectMusic
+    }
 
     func goToNextStep() {
         switch currentStep {
-        case .selectMusic:
-            currentStep = .commentMusic
-
-        case .commentMusic:
-            currentStep = .preferences
-
-        case .preferences:
-            currentStep = .recommendations
-
-        case .recommendations:
-            currentStep = .completed
-
-        case .completed:
-            break
+        case .selectMusic:     currentStep = .commentMusic
+        case .commentMusic:    currentStep = .preferences
+        case .preferences:     currentStep = .recommendations
+        case .recommendations: currentStep = .completed
+        case .completed:       break
         }
+        save()
+    }
+
+    /// À appeler quand l'app revient au premier plan.
+    /// Retourne true si on vient de repartir à zéro (nouveau jour).
+    @discardableResult
+    func resetIfNewDay() -> Bool {
+        guard Self.loadStepIfToday() == nil, currentStep != .selectMusic else { return false }
+        currentStep = .selectMusic
+        return true
+    }
+
+    private func save() {
+        UserDefaults.standard.set(currentStep.rawValue, forKey: Self.stepKey)
+        UserDefaults.standard.set(Date(), forKey: Self.dateKey)
+    }
+
+    private static func loadStepIfToday() -> WorkflowStep? {
+        guard let date = UserDefaults.standard.object(forKey: dateKey) as? Date,
+              Calendar.current.isDateInToday(date),
+              let raw = UserDefaults.standard.string(forKey: stepKey),
+              let step = WorkflowStep(rawValue: raw) else { return nil }
+        return step
     }
 }

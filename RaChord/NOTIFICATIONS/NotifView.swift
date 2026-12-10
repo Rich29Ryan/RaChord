@@ -72,7 +72,6 @@ struct NotifView: View {
         }
 
     var body: some View {
-        NavigationStack{
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     
@@ -107,7 +106,7 @@ struct NotifView: View {
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, )
+                .padding(.top)
                 .padding(.bottom, 32)
             }
             .navigationBarTitleDisplayMode(.inline)
@@ -119,7 +118,6 @@ struct NotifView: View {
                 }
             }
             // fin toolbar
-        }
         } // fin body
 
         @ViewBuilder
@@ -150,5 +148,7 @@ struct NotifView: View {
 
 
 #Preview {
-    NotifView()
+    NavigationStack{
+        NotifView()
+    }
 }

@@ -7,132 +7,69 @@ struct RecapView: View {
 
     @Query(sort: \LibraryModel.addedDate, order: .reverse) private var storedSongs: [LibraryModel]
 
+    @State private var animateItems = false
+
     private var sharedSongs: [Music] {
         storedSongs.first { $0.hasCategory(.shared) }?.music ?? []
     }
-    @State private var animateItems = false
-    
+
+    // Les titres supprimés ne sont plus affichés
+    private var likedCards: [RecapViewModel.CardItem] {
+        vm.cards.filter { !$0.isRejected }
+    }
+
     var body: some View {
         ZStack {
             Image(.raBackground)
                 .resizable()
                 .ignoresSafeArea()
-            
+
             ScrollView {
                 VStack(alignment: .leading, spacing: 35) {
+
+                    // MARK: Tu as aimé
                     VStack(alignment: .leading, spacing: 25) {
-                        Text("Tu as aimé...")
-                            .font(.custom("Outfit-Bold", size: 32))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal)
-                        
-                        ForEach(0..<vm.cards.count, id: \.self) { index in
-                            let card = vm.cards[index]
-                            
-                            HStack {
-                                if index % 2 != 0 { Spacer() }
-                                
-                                VStack(alignment: .leading, spacing: 8) {
-                                    AsyncImage(url: card.song.artworkUrl100) { image in
-                                        image
-                                            .resizable()
-                                            .aspectRatio(contentMode: .fill)
-                                    } placeholder: {
-                                        RoundedRectangle(cornerRadius: 16)
-                                            .fill(Color.white.opacity(0.1))
-                                    }
-                                    .frame(width: 140, height: 140)
-                                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                                    .saturation(card.isRejected ? 0.0 : 1.0)
-                                    .opacity(card.isRejected ? 0.4 : 1.0)
+                        sectionTitle("Tu as aimé...", delay: 0.1)
+
+                        if likedCards.isEmpty {
+                            emptyText("Aucun titre aimé aujourd'hui")
+                        } else {
+                            ForEach(Array(likedCards.enumerated()), id: \.element.id) { index, card in
+                                RecapSongRow(
+                                    imageURL: card.song.artworkUrl100,
+                                    title: card.song.trackName,
+                                    album: card.song.collectionName ?? "",
+                                    artist: card.song.artistName,
                                     
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(card.song.trackName)
-                                            .font(.custom("Outfit-Bold", size: 16))
-                                            .foregroundStyle(.white)
-                                            .lineLimit(1)
-                                        
-                                        Text(card.song.artistName)
-                                            .font(.custom("Outfit-Regular", size: 13))
-                                            .foregroundStyle(.white.opacity(0.6))
-                                            .lineLimit(1)
-                                    }
-                                    .opacity(card.isRejected ? 0.4 : 1.0)
-                                }
-                                .frame(width: 140)
-                                
-                                if index % 2 == 0 { Spacer() }
-                            }
-                            .padding(.horizontal, 40)
-                        }
-                    }
-                    
-                    VStack(alignment: .leading, spacing: 25) {
-                        Text("Tu as recommandé...")
-                            .font(.custom("Outfit-Bold", size: 32))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal)
-                            .opacity(animateItems ? 1 : 0)
-                            .offset(y: animateItems ? 0 : 20)
-                            .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(0.1), value: animateItems)
-                        
-                        ForEach(Array(sharedSongs.enumerated()), id: \.element.id) { index, song in
-                            
-                            HStack {
-                                if index % 2 != 0 { Spacer() }
-                                
-                                VStack(alignment: .leading, spacing: 8) {
-                                    AsyncImage(url: URL(string: song.image)) { image in
-                                        image
-                                            .resizable()
-                                            .aspectRatio(contentMode: .fill)
-                                    } placeholder: {
-                                        RoundedRectangle(cornerRadius: 16)
-                                            .fill(Color.white.opacity(0.1))
-                                    }
-                                    .frame(width: 140, height: 140)
-                                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                                    
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(song.titre)
-                                            .font(.custom("Outfit-Bold", size: 16))
-                                            .foregroundStyle(.white)
-                                            .lineLimit(1)
-                                        
-                                        Text(song.artist.first?.nameArist ?? "Artiste inconnu")
-                                            .font(.custom("Outfit-Regular", size: 13))
-                                            .foregroundStyle(.white.opacity(0.6))
-                                            .lineLimit(1)
-                                    }
-                                }
-                                .frame(width: 140)
-                                .opacity(animateItems ? 1 : 0)
-                                .offset(y: animateItems ? 0 : 30)
-                                .animation(
-                                    .spring(response: 0.6, dampingFraction: 0.7)
-                                    .delay(0.2 + Double(index) * 0.15),
-                                    value: animateItems
+                                    imageOnLeft: index % 2 == 0,
+                                    visible: animateItems,
+                                    delay: 0.2 + Double(index) * 0.15
                                 )
-                                
-                                if index % 2 == 0 { Spacer() }
                             }
-                            .padding(.horizontal, 40)
                         }
                     }
-                    
-                    NavigationLink {
-                        LibraryView()
-                    } label: {
-                        Text("Terminer mon Récap")
-                            .font(.custom("Outfit-Bold", size: 16))
-                            .foregroundStyle(.purpleChord)
-                            .padding()
-                            .frame(maxWidth: .infinity)
-                            .background(Color.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
-                            .padding(.horizontal)
+
+                    // MARK: Tu as recommandé
+                    VStack(alignment: .leading, spacing: 25) {
+                        sectionTitle("Tu as recommandé...", delay: 0.1)
+
+                        if sharedSongs.isEmpty {
+                            emptyText("Aucun titre partagé aujourd'hui")
+                        } else {
+                            ForEach(Array(sharedSongs.enumerated()), id: \.element.id) { index, song in
+                                RecapSongRow(
+                                    imageURL: URL(string: song.image),
+                                    title: song.titre,
+                                    album: song.album,
+                                    artist: song.artist.first?.nameArist ?? "Artiste inconnu",
+                                    imageOnLeft: index % 2 == 0,
+                                    visible: animateItems,
+                                    delay: 0.2 + Double(index) * 0.15
+                                )
+                            }
+                        }
                     }
-                    .padding(.bottom, 30)
+
                 }
                 .padding(.top, 30)
             }
@@ -146,21 +83,98 @@ struct RecapView: View {
             }
         }
     }
+
+    private func sectionTitle(_ text: String, delay: Double) -> some View {
+        Text(text)
+            .font(.custom("Outfit-Bold", size: 32))
+            .foregroundStyle(.white)
+            .padding(.horizontal)
+            .opacity(animateItems ? 1 : 0)
+            .offset(y: animateItems ? 0 : 20)
+            .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(delay), value: animateItems)
+    }
+
+    private func emptyText(_ text: String) -> some View {
+        Text(text)
+            .font(.custom("Outfit-Regular", size: 16))
+            .foregroundStyle(.white.opacity(0.7))
+            .padding(.horizontal, 24)
+    }
 }
-#Preview {
-        NavigationStack {
-            RecapView()
+
+// MARK: - Ligne : pochette d'un côté, titre/artiste du côté opposé
+private struct RecapSongRow: View {
+    let imageURL: URL?
+    let title: String
+    let album : String
+    let artist: String
+    let imageOnLeft: Bool
+    let visible: Bool
+    let delay: Double
+
+    private var cover: some View {
+        AsyncImage(url: imageURL) { image in
+            image
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+        } placeholder: {
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color.white.opacity(0.1))
         }
-        .modelContainer(
-            for: [
-                LibraryModel.self,
-                Music.self,
-                Artist.self,
-                SongComment.self
-            ],
-            inMemory: true
-        )
-        .environment(AppSession())
-        .environment(RecommendationsViewModel())
-        .environment(RecapViewModel())
+        .frame(width: 140, height: 140)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var info: some View {
+        VStack(alignment: imageOnLeft ? .leading : .trailing, spacing: 4) {
+            Text(title)
+                .font(.custom("Outfit-Bold", size: 20))
+                .foregroundStyle(.white)
+                .lineLimit(2)
+
+            if !album.isEmpty {
+                Text(album)
+                    .font(.custom("Outfit-Bold", size: 15))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .lineLimit(2)
+            }
+
+            Text(artist)
+                .font(.custom("Outfit-Regular", size: 15))
+                .foregroundStyle(.white.opacity(0.7))
+                .lineLimit(2)
+        }
+        .multilineTextAlignment(imageOnLeft ? .leading : .trailing)
+        .frame(maxWidth: .infinity, alignment: imageOnLeft ? .leading : .trailing)
+    }
+    
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 16) {
+            if imageOnLeft {
+                cover
+                info
+            } else {
+                info
+                cover
+            }
+        }
+        .padding(.horizontal, 24)
+        .opacity(visible ? 1 : 0)
+        .offset(y: visible ? 0 : 30)
+        .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(delay), value: visible)
+    }
+}
+
+#Preview {
+    NavigationStack {
+        RecapView()
+    }
+    .modelContainer(
+        for: [LibraryModel.self, Music.self, Artist.self, SongComment.self],
+        inMemory: true
+    )
+    .environment(AppSession())
+    .environment(RecommendationsViewModel())
+    .environment(RecapViewModel())
 }

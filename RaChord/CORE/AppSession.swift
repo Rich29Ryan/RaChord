@@ -4,7 +4,6 @@
 //
 //  Created by claudine COR on 08/12/2026.
 //
-
 import SwiftUI
 import Observation
 
@@ -12,16 +11,16 @@ import Observation
 @Observable
 final class AppSession {
     var showsDailyShare = false
-    
-    
+
+    init() { print(">>> AppSession CRÉÉ <<<") }
+
     var selectedTab: TabBar.Onglet = .bibliotheque {
         didSet {
             print(">>> selectedTab modifié : \(oldValue) → \(selectedTab)")
             print(Thread.callStackSymbols.joined(separator: "\n"))
         }
     }
-    
-    
+
     @ObservationIgnored
     @AppStorage("lastDailyShareShownAt") private var lastShareShownAt: Double = 0
 
@@ -48,4 +47,4 @@ final class AppSession {
         lastShareShownAt = 0
         evaluateDailyShare()
     }
-}
+} 

@@ -4,35 +4,27 @@
 //
 //  Created by Apprenant 106 on 27/11/2026.
 //
-
 import SwiftUI
 import SwiftData
 
 struct ContentView: View {
     @Environment(AppSession.self) private var session
     var initialTab: TabBar.Onglet = .bibliotheque
+    @State private var didEvaluate = false
 
     var body: some View {
         TabBar()
             .onAppear {
-                print(">>> CONTENTVIEW APPARAÎT <<<")
-                print(">>> ONGLET AVANT :", session.selectedTab)
+                guard !didEvaluate else { return }
+                didEvaluate = true
 
-//                session.selectedTab = initialTab
                 session.evaluateDailyShare()
-
-                print(">>> ONGLET APRÈS :", session.selectedTab)
 
                 if session.showsDailyShare {
                     session.markDailyShareAsShown()
                 }
             }
-            .onDisappear {
-                print("CONTENTVIEW disparaît")
-            }
     }
-
-   
 }
 
 #Preview {

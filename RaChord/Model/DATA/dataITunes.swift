@@ -14,7 +14,7 @@ struct ITunesResponse: Decodable {
     let results: [ITunesSong]
 }
 
-struct ITunesSong: Decodable, Identifiable {
+struct ITunesSong: Codable, Identifiable {
     let trackId: Int
     let trackName: String
     let artistName: String
