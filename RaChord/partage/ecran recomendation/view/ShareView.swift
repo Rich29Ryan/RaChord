@@ -6,47 +6,43 @@
 //
 
 import SwiftUI
-import SwiftData
 
 struct ShareView: View {
+    var onStart: () -> Void
     var onFinish: () -> Void
-    
-    @State private var showPartage = false
-    
 
     var body: some View {
-        VStack {
-            Text("Choisis  et reçois tes reco du jour")
-                .font(.title2)
-                .fontWeight(.bold)
-                .padding()
+        VStack(spacing: 20) {
+            Text("Choisis et reçois tes reco du jour")
+                .font(.custom("Outfit-Bold", size: 30))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.white)
+                .padding(.horizontal)
 
-            Button {
-                showPartage = true
-            } label: {
+            Button(action: onStart) {
                 Text("C'est parti")
+                    .font(.custom("Outfit-Bold", size: 17))
                     .foregroundStyle(.white)
-                    .padding()
-                    .background(.purpleChord, in: RoundedRectangle(cornerRadius: 100))
+                    .padding(.horizontal, 32)
+                    .padding(.vertical, 14)
+                    .background(.purpleChord, in: Capsule())
             }
 
             Button("Plus tard", action: onFinish)
-                .foregroundStyle(.purpleChord)
+                .font(.custom("Outfit-Medium", size: 16))
+                .foregroundStyle(.white)
                 .underline()
         }
-        .navigationDestination(isPresented: $showPartage) {
-            PartageView()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            Image("RaBackground")
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
         }
-    } // Body
-} // Struct
+    }
+}
 
 #Preview {
-    NavigationStack {
-        ShareView(onFinish: {})
-    }
-    .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
-    .environment(PreferencesStore())
-    .environment(AppSession())
-    .environment(RecommendationsViewModel())
-    
+    ShareView(onStart: {}, onFinish: {})
 }

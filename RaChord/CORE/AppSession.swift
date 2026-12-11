@@ -11,35 +11,35 @@ import Observation
 @Observable
 final class AppSession {
     var showsDailyShare = false
-
-    init() { print(">>> AppSession CRÉÉ <<<") }
-
-    var selectedTab: TabBar.Onglet = .bibliotheque {
-        didSet {
-            print(">>> selectedTab modifié : \(oldValue) → \(selectedTab)")
-            print(Thread.callStackSymbols.joined(separator: "\n"))
-        }
-    }
+    var selectedTab: TabBar.Onglet = .bibliotheque
 
     @ObservationIgnored
     @AppStorage("lastDailyShareShownAt") private var lastShareShownAt: Double = 0
 
+//    init() {
+//        evaluateDailyShare()
+//    }
+
+    /// Affiche ShareView seulement si elle n'a pas déjà été montrée aujourd'hui,
+    /// et enregistre immédiatement qu'elle l'a été.
     func evaluateDailyShare() {
-        guard lastShareShownAt > 0 else {
-            showsDailyShare = true
-            selectedTab = .partage
+        let alreadyShownToday: Bool = {
+            guard lastShareShownAt > 0 else { return false }
+            let lastShown = Date(timeIntervalSince1970: lastShareShownAt)
+            return Calendar.current.isDateInToday(lastShown)
+        }()
+
+        guard !alreadyShownToday else {
+            showsDailyShare = false
             return
         }
-        let lastShown = Date(timeIntervalSince1970: lastShareShownAt)
-        let shouldShow = !Calendar.current.isDateInToday(lastShown)
-        showsDailyShare = shouldShow
-        if shouldShow {
-            selectedTab = .partage
-        }
+
+        showsDailyShare = true
+        lastShareShownAt = Date.now.timeIntervalSince1970   // marqué dès l'affichage
     }
 
-    func markDailyShareAsShown() {
-        lastShareShownAt = Date.now.timeIntervalSince1970
+    /// Ferme ShareView (boutons « C'est parti » / « Plus tard »).
+    func dismissDailyShare() {
         showsDailyShare = false
     }
 
@@ -47,4 +47,4 @@ final class AppSession {
         lastShareShownAt = 0
         evaluateDailyShare()
     }
-} 
+}

@@ -10,11 +10,19 @@ import SwiftData
 
 @main
 struct RaChordApp: App {
-    @State private var session = AppSession()
+    @State private var session: AppSession          // sans valeur par défaut
     @State private var recommendationsVM = RecommendationsViewModel()
     @State private var preferencesStore = PreferencesStore()
     @State private var recapVM = RecapViewModel()
 
+    init() {
+        #if DEBUG
+        DebugReset.dailyProcess()
+        #endif
+        _session = State(initialValue: AppSession())
+    }
+    
+    
     var body: some Scene {
         WindowGroup {
             RaChordLaunchView()

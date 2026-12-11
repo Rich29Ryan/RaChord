@@ -9,21 +9,39 @@ import SwiftData
 
 struct ContentView: View {
     @Environment(AppSession.self) private var session
-    var initialTab: TabBar.Onglet = .bibliotheque
+    @Environment(\.scenePhase) private var scenePhase
     @State private var didEvaluate = false
 
     var body: some View {
-        TabBar()
-            .onAppear {
-                guard !didEvaluate else { return }
-                didEvaluate = true
+        ZStack {
+            TabBar()
 
-                session.evaluateDailyShare()
-
-                if session.showsDailyShare {
-                    session.markDailyShareAsShown()
-                }
+            if session.showsDailyShare {
+                ShareView(
+                    onStart: {
+                        session.selectedTab = .partage
+                        session.dismissDailyShare()
+                    },
+                    onFinish: {
+                        session.selectedTab = .bibliotheque
+                        session.dismissDailyShare()
+                    }
+                )
+                .transition(.opacity)
+                .zIndex(1)
             }
+        }
+        .animation(.easeInOut(duration: 0.3), value: session.showsDailyShare)
+        .onAppear {
+            guard !didEvaluate else { return }
+            didEvaluate = true
+            session.evaluateDailyShare()
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active && !session.showsDailyShare {
+                session.evaluateDailyShare()
+            }
+        }
     }
 }
 
@@ -32,5 +50,6 @@ struct ContentView: View {
         .environment(AppSession())
         .environment(RecommendationsViewModel())
         .environment(PreferencesStore())
+        .environment(RecapViewModel())
         .modelContainer(for: [Music.self, Artist.self, SongComment.self, LibraryModel.self], inMemory: true)
 }

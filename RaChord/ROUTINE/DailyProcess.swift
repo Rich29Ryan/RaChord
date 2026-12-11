@@ -90,5 +90,9 @@ enum DebugReset {
             UserDefaults.standard.removeObject(forKey: $0)
         }
     }
+
+    static func onboarding() {
+        UserDefaults.standard.removeObject(forKey: "raChord.onboarding.completed")
+    }
 }
 #endif
